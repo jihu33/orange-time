@@ -1,11 +1,21 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Calendar, Moon, RefreshCw, Settings, Sun, Upload } from 'lucide-react'
+import { Calendar, KeyRound, Moon, RefreshCw, Settings, Sun, Upload } from 'lucide-react'
 import type { AppSettings, CalendarDaySummary, DailyReportResponse } from '../../../shared/ui/types'
+import {
+  apiFetch,
+  bootstrapTokenFromURL,
+  getStoredToken,
+  setStoredToken,
+  UnauthorizedError,
+} from './api'
 import { DeviceUsageGrid } from './components/DeviceUsageGrid'
 import { EventLedger } from './components/EventLedger'
 import { IPhoneImportModal } from './components/IPhoneImportModal'
+import { Modal } from './components/Modal'
 import { SettingsModal } from './components/SettingsModal'
 import { useTheme } from './hooks/useTheme'
+
+bootstrapTokenFromURL()
 
 const DEFAULT_SETTINGS: AppSettings = {
   cutoff_hour: 4,
@@ -21,6 +31,10 @@ export default function App() {
   const [calendar, setCalendar] = useState<CalendarDaySummary[]>([])
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
+  const [needsAuth, setNeedsAuth] = useState(false)
+  const [tokenInput, setTokenInput] = useState(() => getStoredToken())
+  const [authError, setAuthError] = useState<string | null>(null)
+  const [showTokenModal, setShowTokenModal] = useState(false)
   const [showSettings, setShowSettings] = useState(false)
   const [showIPhoneModal, setShowIPhoneModal] = useState(false)
   const [toast, setToast] = useState<string | null>(null)
@@ -33,8 +47,8 @@ export default function App() {
     setLoadError(null)
 
     Promise.all([
-      fetch(`/api/v1/days/${selectedDay}`, { signal: controller.signal }),
-      fetch('/api/v1/days?limit=30', { signal: controller.signal }),
+      apiFetch(`/api/v1/days/${selectedDay}`, { signal: controller.signal }),
+      apiFetch('/api/v1/days?limit=30', { signal: controller.signal }),
     ])
       .then(async ([repRes, calRes]) => {
         if (!repRes.ok) throw new Error(`获取当日报表失败 (${repRes.status})`)
@@ -43,11 +57,20 @@ export default function App() {
           DailyReportResponse,
           CalendarDaySummary[],
         ]
+        setNeedsAuth(false)
+        setAuthError(null)
         setReport(repData)
         setCalendar(calData)
       })
       .catch((err: unknown) => {
         if (err instanceof DOMException && err.name === 'AbortError') return
+        if (err instanceof UnauthorizedError) {
+          setNeedsAuth(true)
+          if (getStoredToken()) {
+            setAuthError('当前 API Token 校验未通过，请重新输入')
+          }
+          return
+        }
         setLoadError(err instanceof Error ? err.message : '加载数据失败，请检查服务器连接')
       })
       .finally(() => {
@@ -57,36 +80,90 @@ export default function App() {
     return () => controller.abort()
   }, [selectedDay, reloadNonce])
 
+  function handleApplyToken() {
+    setStoredToken(tokenInput)
+    setAuthError(null)
+    setShowTokenModal(false)
+    refresh()
+  }
+
   async function handleSaveSettings(cfg: AppSettings) {
-    const res = await fetch('/api/v1/settings', {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(cfg),
-    })
-    if (res.ok) {
-      setShowSettings(false)
-      setToast('系统作息分界点与防挂机配置已保存')
-      refresh()
-    } else {
-      const data = await res.json().catch(() => ({}))
-      setToast(`保存失败：${data.error || res.status}`)
+    try {
+      const res = await apiFetch('/api/v1/settings', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(cfg),
+      })
+      if (res.ok) {
+        setShowSettings(false)
+        setToast('系统作息分界点与防挂机配置已保存')
+        refresh()
+      } else {
+        const data = await res.json().catch(() => ({}))
+        setToast(`保存失败：${data.error || res.status}`)
+      }
+    } catch (err) {
+      if (err instanceof UnauthorizedError) setNeedsAuth(true)
     }
   }
 
   async function handleSubmitIPhone(text: string) {
-    const res = await fetch('/api/v1/iphone/screentime', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ text }),
-    })
-    const data = await res.json().catch(() => ({}))
-    if (res.ok) {
-      setShowIPhoneModal(false)
-      setToast(`iPhone 屏幕使用时间已入库：${data.day_date}（${data.parsed_label}）`)
-      refresh()
-    } else {
-      setToast(`解析失败：${data.error || '未知错误'}`)
+    try {
+      const res = await apiFetch('/api/v1/iphone/screentime', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text }),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (res.ok) {
+        setShowIPhoneModal(false)
+        setToast(`iPhone 屏幕使用时间已入库：${data.day_date}（${data.parsed_label}）`)
+        refresh()
+      } else {
+        setToast(`解析失败：${data.error || '未知错误'}`)
+      }
+    } catch (err) {
+      if (err instanceof UnauthorizedError) setNeedsAuth(true)
     }
+  }
+
+  if (needsAuth) {
+    return (
+      <div className="min-h-screen bg-base text-ink flex items-center justify-center p-4">
+        <div className="ot-card w-full max-w-sm rounded-2xl p-6 space-y-4 shadow-xl">
+          <div className="flex items-center gap-3">
+            <img src="/favicon.png" alt="Orange-Time" className="w-10 h-10 rounded-xl border border-line" />
+            <div>
+              <h1 className="text-base font-bold text-ink">Orange-Time 访问验证</h1>
+              <p className="text-xs text-ink-secondary">服务端已开启 API Token 鉴权</p>
+            </div>
+          </div>
+
+          {authError && (
+            <div className="px-3 py-2 rounded-xl bg-danger-soft border border-danger-border text-xs text-danger-text">
+              {authError}
+            </div>
+          )}
+
+          <label className="block space-y-1.5 text-xs">
+            <span className="text-ink-secondary">API Token</span>
+            <input
+              type="password"
+              autoFocus
+              value={tokenInput}
+              onChange={(e) => setTokenInput(e.target.value)}
+              onKeyDown={(e) => e.key === 'Enter' && handleApplyToken()}
+              placeholder="请输入服务端配置的 API_TOKEN"
+              className="ot-input px-3 py-2 rounded-xl text-sm font-mono"
+            />
+          </label>
+
+          <button onClick={handleApplyToken} className="ot-btn-primary w-full py-2.5 rounded-xl text-sm shadow-sm">
+            验证并进入账本
+          </button>
+        </div>
+      </div>
+    )
   }
 
   return (
@@ -112,6 +189,16 @@ export default function App() {
               title={theme === 'light' ? '切换到暗色模式' : '切换到明亮模式'}
             >
               {theme === 'light' ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4 text-brand-text" />}
+            </button>
+            <button
+              onClick={() => {
+                setTokenInput(getStoredToken())
+                setShowTokenModal(true)
+              }}
+              className="ot-btn-secondary p-2 rounded-lg"
+              title="配置 API Token"
+            >
+              <KeyRound className="w-4 h-4" />
             </button>
             <button
               onClick={() => setShowIPhoneModal(true)}
@@ -191,6 +278,30 @@ export default function App() {
 
       {showIPhoneModal && (
         <IPhoneImportModal onClose={() => setShowIPhoneModal(false)} onSubmit={handleSubmitIPhone} />
+      )}
+
+      {showTokenModal && (
+        <Modal title="配置 API Token" onClose={() => setShowTokenModal(false)}>
+          <label className="block space-y-1.5 text-xs">
+            <span className="text-ink-secondary">服务端 API_TOKEN（留空则清除本地保存的 Token）</span>
+            <input
+              type="password"
+              autoFocus
+              value={tokenInput}
+              onChange={(e) => setTokenInput(e.target.value)}
+              onKeyDown={(e) => e.key === 'Enter' && handleApplyToken()}
+              className="ot-input px-3 py-2 rounded-xl text-sm font-mono"
+            />
+          </label>
+          <div className="flex justify-end gap-2">
+            <button onClick={() => setShowTokenModal(false)} className="ot-btn-secondary px-4 py-2 rounded-xl text-sm">
+              取消
+            </button>
+            <button onClick={handleApplyToken} className="ot-btn-primary px-4 py-2 rounded-xl text-sm shadow-sm">
+              保存并刷新
+            </button>
+          </div>
+        </Modal>
       )}
     </div>
   )

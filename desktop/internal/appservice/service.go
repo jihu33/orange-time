@@ -1,6 +1,9 @@
 package appservice
 
 import (
+	"net/url"
+	"strings"
+
 	"orange-time/desktop/internal/engine"
 	"orange-time/desktop/internal/localstore"
 	"orange-time/shared/model"
@@ -77,7 +80,16 @@ func (s *TimerService) ForceSyncNow() (protocol.OfflineSyncResponse, error) {
 }
 
 func (s *TimerService) OpenDashboard() {
-	if s.openDashboard != nil {
-		s.openDashboard(s.eng.ViewState().Config.ServerURL)
+	if s.openDashboard == nil {
+		return
 	}
+	cfg := s.eng.ViewState().Config
+	target := strings.TrimRight(strings.TrimSpace(cfg.ServerURL), "/")
+	if target == "" {
+		return
+	}
+	if tok := strings.TrimSpace(cfg.APIToken); tok != "" {
+		target += "/?token=" + url.QueryEscape(tok)
+	}
+	s.openDashboard(target)
 }
