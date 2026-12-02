@@ -21,7 +21,7 @@ import (
 var embeddedWebFS embed.FS
 
 func main() {
-	port := envOr("PORT", "8080")
+	port := envOr("PORT", "9003")
 	dbPath := envOr("DB_PATH", "./data/orange-time.db")
 	tzName := envOr("TZ", "Asia/Shanghai")
 	apiToken := os.Getenv("API_TOKEN")

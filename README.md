@@ -24,7 +24,7 @@ cd server
 docker compose up -d --build
 ```
 
-部署完成后，局域网内浏览器访问 `http://<Ubuntu-IP>:8080` 即可打开每日时间账本 Web 看板。
+部署完成后，局域网内浏览器访问 `http://<Ubuntu-IP>:9003` 即可打开每日时间账本 Web 看板。
 
 ### 2. Windows 11 / macOS 桌面客户端（Wails v3）
 
@@ -41,7 +41,7 @@ go build -ldflags="-H windowsgui" -o orange-time.exe .
 
 首次启动后点击挂件右上角 **⚙️ 设置**：
 - 填写本机名称（如 `Win11-学习机` / `Win11-游戏机`）
-- 填写 Ubuntu 服务器地址（如 `http://192.168.1.100:8080`）
+- 填写 Ubuntu 服务器地址（如 `http://192.168.1.100:9003`）
 - 勾选 **开机自动启动** 即可常驻桌面使用。
 
 ### 3. iPhone 14 屏幕使用时间同步

@@ -361,7 +361,7 @@ export default function App() {
               className="w-full px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-orange-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 font-mono text-[11px] focus:outline-none focus:border-orange-500 dark:focus:border-sky-500"
               value={draftConfig.server_url}
               onChange={(e) => setDraftConfig({ ...draftConfig, server_url: e.target.value })}
-              placeholder="http://192.168.1.100:8080"
+              placeholder="http://192.168.1.100:9003"
             />
           </label>
           <label className="block space-y-1">

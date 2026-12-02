@@ -22,8 +22,8 @@ RUN apk add --no-cache tzdata ca-certificates
 WORKDIR /app
 COPY --from=go-builder /out/orange-time-server /app/orange-time-server
 VOLUME ["/app/data"]
-EXPOSE 8080
-ENV PORT=8080
+EXPOSE 9003
+ENV PORT=9003
 ENV DB_PATH=/app/data/orange-time.db
 ENV TZ=Asia/Shanghai
 ENTRYPOINT ["/app/orange-time-server"]

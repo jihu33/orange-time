@@ -85,7 +85,7 @@ function mockViewState(): ViewState {
     config: {
       device_id: 'preview-pc',
       device_name: 'Win11-预览机',
-      server_url: 'http://192.168.1.100:8080',
+      server_url: 'http://192.168.1.100:9003',
       api_token: '',
       default_phase: 'STUDY',
       study_only_when_offline: true,

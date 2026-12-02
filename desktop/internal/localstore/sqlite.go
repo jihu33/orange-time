@@ -36,7 +36,7 @@ func DefaultClientConfig() ClientConfig {
 	return ClientConfig{
 		DeviceID:             uuid.NewString(),
 		DeviceName:           host,
-		ServerURL:            "http://192.168.1.100:8080",
+		ServerURL:            "http://192.168.1.100:9003",
 		DefaultPhase:         model.PhaseStudy,
 		StudyOnlyWhenOffline: true,
 		AutoStart:            true,

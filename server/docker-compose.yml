@@ -6,9 +6,9 @@ services:
     container_name: orange-time-server
     restart: unless-stopped
     ports:
-      - "8080:8080"
+      - "9003:9003"
     environment:
-      - PORT=8080
+      - PORT=9003
       - DB_PATH=/app/data/orange-time.db
       - TZ=Asia/Shanghai
       # 可选：取消下方注释设置局域网访问令牌（桌面端与 iPhone 快捷指令同步填写相同 Token）
