@@ -78,12 +78,8 @@ jobs:
             ghcr.io/${{ github.repository_owner }}/orange-time-server:latest
 
   build-desktop:
-    name: Build Desktop (${{ matrix.os }})
-    runs-on: ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [windows-latest, macos-latest]
+    name: Build Desktop (Windows)
+    runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
 
@@ -108,7 +104,6 @@ jobs:
           pnpm run build
 
       - name: Package Windows amd64 executable
-        if: runner.os == 'Windows'
         shell: pwsh
         working-directory: desktop
         run: |
@@ -116,24 +111,12 @@ jobs:
           go build -trimpath -ldflags="-s -w -H windowsgui" -o ../dist/orange-time.exe .
           Compress-Archive -Path ../dist/orange-time.exe -DestinationPath ../dist/orange-time-windows-amd64.zip -Force
 
-      - name: Package macOS arm64 & amd64 binaries
-        if: runner.os == 'macOS'
-        working-directory: desktop
-        run: |
-          mkdir -p ../dist
-          CGO_ENABLED=1 GOARCH=arm64 go build -trimpath -ldflags="-s -w" -o ../dist/orange-time-macos-arm64 .
-          CGO_ENABLED=1 GOARCH=amd64 CGO_CFLAGS="-arch x86_64" CGO_LDFLAGS="-arch x86_64" go build -trimpath -ldflags="-s -w" -o ../dist/orange-time-macos-amd64 .
-          tar -czf ../dist/orange-time-macos-arm64.tar.gz -C ../dist orange-time-macos-arm64
-          tar -czf ../dist/orange-time-macos-amd64.tar.gz -C ../dist orange-time-macos-amd64
-
       - name: Upload desktop artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: desktop-${{ matrix.os }}
+          name: desktop-windows-latest
           compression-level: 0
-          path: |
-            dist/*.zip
-            dist/*.tar.gz
+          path: dist/*.zip
 
   publish-release:
     name: Publish GitHub Release
@@ -150,12 +133,6 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           name: desktop-windows-latest
-          path: release-files
-
-      - name: Download macOS desktop artifact
-        uses: actions/download-artifact@v4
-        with:
-          name: desktop-macos-latest
           path: release-files
 
       - name: Create GitHub Release
