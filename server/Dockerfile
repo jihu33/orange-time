@@ -3,6 +3,7 @@ FROM node:24-alpine AS web-builder
 WORKDIR /src/server/web-dashboard
 RUN npm install -g pnpm@10
 COPY shared/theme /src/shared/theme
+COPY shared/ui /src/shared/ui
 COPY server/web-dashboard/package.json server/web-dashboard/pnpm-lock.yaml* ./
 RUN pnpm install --frozen-lockfile
 COPY server/web-dashboard/ ./
