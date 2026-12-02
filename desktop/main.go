@@ -89,6 +89,16 @@ func main() {
 		Name:        "Orange-Time",
 		Description: "跨设备学习-游戏 1:1 对冲桌面计时器",
 		Icon:        appIcon,
+		SingleInstance: &application.SingleInstanceOptions{
+			UniqueID: "com.orangetime.desktop",
+			OnSecondInstanceLaunch: func(data application.SecondInstanceData) {
+				if mainWin != nil {
+					mainWin.UnMinimise()
+					mainWin.Show()
+					mainWin.Focus()
+				}
+			},
+		},
 		Services: []application.Service{
 			application.NewService(svc),
 		},
