@@ -523,7 +523,7 @@ export default function App() {
             className="ot-btn-primary w-full py-3 rounded-xl text-sm flex items-center justify-center gap-2 shadow-sm"
           >
             <Play className="w-4 h-4 fill-current" />
-            {isOffline ? '开始离线学习（记为成功）' : phase === 'STUDY' ? '开始学习计时' : '开始游戏计时'}
+            {isOffline ? '开始离线学习' : phase === 'STUDY' ? '开始学习计时' : '开始游戏计时'}
           </button>
         </div>
       ) : (
