@@ -27,7 +27,7 @@ var trayIcon []byte
 
 const (
 	expandedWidth  = 360
-	expandedHeight = 460
+	expandedHeight = 560
 	compactWidth   = 260
 	compactHeight  = 58
 )
