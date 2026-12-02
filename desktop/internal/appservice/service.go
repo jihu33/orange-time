@@ -11,13 +11,15 @@ import (
 type TimerService struct {
 	eng             *engine.Engine
 	setClickThrough func(bool) error
+	setCompact      func(bool)
 	openDashboard   func(string)
 }
 
-func New(eng *engine.Engine, setClickThrough func(bool) error, openDashboard func(string)) *TimerService {
+func New(eng *engine.Engine, setClickThrough func(bool) error, setCompact func(bool), openDashboard func(string)) *TimerService {
 	return &TimerService{
 		eng:             eng,
 		setClickThrough: setClickThrough,
+		setCompact:      setCompact,
 		openDashboard:   openDashboard,
 	}
 }
@@ -54,6 +56,12 @@ func (s *TimerService) SetClickThrough(enabled bool) error {
 	}
 	s.eng.SetClickThroughState(enabled)
 	return nil
+}
+
+func (s *TimerService) SetCompactMode(compact bool) {
+	if s.setCompact != nil {
+		s.setCompact(compact)
+	}
 }
 
 func (s *TimerService) ClearNotice() {

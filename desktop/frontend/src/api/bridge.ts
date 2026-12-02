@@ -45,6 +45,11 @@ export const bridge = {
     await Call.ByName(SERVICE_PREFIX + 'SetClickThrough', enabled)
   },
 
+  async setCompactMode(compact: boolean): Promise<void> {
+    if (!isWailsEnv()) return
+    await Call.ByName(SERVICE_PREFIX + 'SetCompactMode', compact)
+  },
+
   async clearNotice(): Promise<void> {
     if (!isWailsEnv()) return
     await Call.ByName(SERVICE_PREFIX + 'ClearNotice')

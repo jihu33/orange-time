@@ -25,6 +25,13 @@ var appIcon []byte
 //go:embed assets/trayicon.png
 var trayIcon []byte
 
+const (
+	expandedWidth  = 360
+	expandedHeight = 460
+	compactWidth   = 260
+	compactHeight  = 58
+)
+
 func main() {
 	store, err := localstore.OpenDefault()
 	if err != nil {
@@ -57,13 +64,26 @@ func main() {
 		return nil
 	}
 
+	setCompact := func(compact bool) {
+		if mainWin == nil {
+			return
+		}
+		if compact {
+			mainWin.SetMinSize(compactWidth, compactHeight)
+			mainWin.SetSize(compactWidth, compactHeight)
+		} else {
+			mainWin.SetMinSize(320, expandedHeight)
+			mainWin.SetSize(expandedWidth, expandedHeight)
+		}
+	}
+
 	openDashboard := func(url string) {
 		if app != nil && url != "" {
 			_ = app.Browser.OpenURL(url)
 		}
 	}
 
-	svc := appservice.New(eng, toggleClickThrough, openDashboard)
+	svc := appservice.New(eng, toggleClickThrough, setCompact, openDashboard)
 
 	app = application.New(application.Options{
 		Name:        "Orange-Time",
@@ -81,21 +101,22 @@ func main() {
 	})
 
 	mainWin = app.Window.NewWithOptions(application.WebviewWindowOptions{
-		Title:          "Orange-Time",
-		Width:          360,
-		Height:         460,
-		MinWidth:       260,
-		MinHeight:      90,
-		AlwaysOnTop:    true,
-		Frameless:      true,
-		BackgroundType: application.BackgroundTypeTransparent,
-		URL:            "/",
+		Title:            "Orange-Time",
+		Width:            expandedWidth,
+		Height:           expandedHeight,
+		MinWidth:         compactWidth,
+		MinHeight:        compactHeight,
+		AlwaysOnTop:      true,
+		Frameless:        true,
+		BackgroundType:   application.BackgroundTypeTransparent,
+		BackgroundColour: application.NewRGBA(0, 0, 0, 0),
+		URL:              "/",
 		Mac: application.MacWindow{
-			Backdrop:     application.MacBackdropTranslucent,
+			Backdrop:     application.MacBackdropTransparent,
 			CornerRadius: 16,
 		},
 		Windows: application.WindowsWindow{
-			BackdropType: application.Acrylic,
+			BackdropType: application.None,
 		},
 	})
 

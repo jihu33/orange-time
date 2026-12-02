@@ -199,7 +199,7 @@ export default function App() {
   if (compact) {
     const runningPhase = activeSeg?.phase
     return (
-      <div className="wails-drag h-14 px-3 flex items-center justify-between gap-2 bg-[#FFFBF5]/95 dark:bg-slate-950/90 backdrop-blur-xl rounded-2xl border border-orange-200/90 dark:border-slate-700/80 shadow-xl">
+      <div className="wails-drag h-full w-full px-3 flex items-center justify-between gap-2 bg-[#FFFBF5]/95 dark:bg-slate-950/90 backdrop-blur-xl rounded-2xl border border-orange-200/90 dark:border-slate-700/80 shadow-xl">
         <div className="flex items-center gap-2 min-w-0">
           {runningPhase === 'GAME' ? (
             <Gamepad2 className="w-4 h-4 text-violet-600 dark:text-violet-400 shrink-0" />
@@ -226,7 +226,10 @@ export default function App() {
           </div>
         </div>
         <button
-          onClick={() => setCompact(false)}
+          onClick={() => {
+            bridge.setCompactMode(false)
+            setCompact(false)
+          }}
           className="wails-nodrag p-1.5 rounded-lg hover:bg-orange-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300"
           title="展开挂件"
         >
@@ -294,7 +297,10 @@ export default function App() {
             <Settings className="w-3.5 h-3.5" />
           </button>
           <button
-            onClick={() => setCompact(true)}
+            onClick={() => {
+              setCompact(true)
+              bridge.setCompactMode(true)
+            }}
             className="p-1.5 rounded-lg hover:bg-orange-100/90 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200"
             title="折叠为迷你胶囊"
           >
