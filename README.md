@@ -17,14 +17,55 @@
 
 ## 快速部署与运行
 
-### 1. Ubuntu 家庭服务器（Docker Compose 一键部署）
+### 1. Linux 家庭服务器（Docker 部署，兼容 Ubuntu / Debian 等）
+
+#### 方式 A：直接拉取预构建镜像运行（推荐）
+
+先生成一个随机 `API_TOKEN`（桌面端与 iPhone 快捷指令需填写相同 Token；如局域网内无需鉴权，可去掉 `-e API_TOKEN=...` 一行）：
+
+```bash
+openssl rand -hex 24
+```
+
+创建持久化数据目录并启动容器：
+
+```bash
+# 1. 创建持久化数据目录（保存 SQLite 数据库）
+mkdir -p /home/dv/orange-time
+
+# 2. 拉取并启动容器（将 <你的API_TOKEN> 替换为上一步生成的随机字符串）
+docker run -d \
+  --name orange-time-server \
+  --restart unless-stopped \
+  -p 9003:9003 \
+  -e PORT=9003 \
+  -e DB_PATH=/app/data/orange-time.db \
+  -e TZ=Asia/Shanghai \
+  -e API_TOKEN=<你的API_TOKEN> \
+  -v /home/dv/orange-time:/app/data \
+  ghcr.io/jihu33/orange-time-server:latest
+```
+
+常用运维命令：
+
+```bash
+# 查看运行日志
+docker logs -f orange-time-server
+
+# 更新到最新版本（数据库保存在 /home/dv/orange-time，不会丢失）
+docker pull ghcr.io/jihu33/orange-time-server:latest
+docker rm -f orange-time-server
+# 然后重新执行上面的 docker run 命令即可
+```
+
+#### 方式 B：从源码 Docker Compose 构建部署
 
 ```bash
 cd server
 docker compose up -d --build
 ```
 
-部署完成后，局域网内浏览器访问 `http://<Ubuntu-IP>:9003` 即可打开每日时间账本 Web 看板。
+部署完成后，局域网内浏览器访问 `http://<服务器IP>:9003` 即可打开每日时间账本 Web 看板。
 
 ### 2. Windows 11 / macOS 桌面客户端（Wails v3）
 
