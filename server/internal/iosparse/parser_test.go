@@ -39,6 +39,12 @@ func TestParseScreenTimeText(t *testing.T) {
 			wantDate: "2026-12-03",
 			wantSec:  48 * 60,
 		},
+		{
+			name: "Real iOS weekly screenshot with Y-axis 2h/1h ticks and 51m total",
+			text: "03:22 =\n＜ 屏幕使用时间\n•ll 5G (\niPhoneCC\n每周\n每天\n屏幕使用时间\n日均\n10分钟\n2小时\n1小时\n-====+====+=====-====;-\n-・--・・・・・・-・・-・平均\n三\n五\n六\n四\n社交\n4分钟\n口\n效率与财务\n39分钟\n总屏幕使用时间\n更新于：今天 03:21\n最常使用\n快捷指令\n创意\n2分钟\n51分钟\n显示类别\n29分钟\n中国建设银行\n8分钟\n♪\n微信\n- 4分钟\n抖音\n2分钟\n豆包\n1分钟\n>",
+			wantDate: "2026-12-03",
+			wantSec:  51 * 60,
+		},
 	}
 
 	for _, tc := range cases {

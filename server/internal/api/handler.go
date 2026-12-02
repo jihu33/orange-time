@@ -404,6 +404,13 @@ func (s *Server) handleIPhoneScreenTime(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 
+	slog.Info("iphone screen time synced",
+		"day_date", parsed.DayDate,
+		"active_sec", parsed.ActiveSec,
+		"parsed_label", parsed.ParsedLabel,
+		"device", devName,
+	)
+
 	writeJSON(w, http.StatusOK, protocol.IPhoneScreenTimeResponse{
 		DayDate:     parsed.DayDate,
 		ActiveSec:   parsed.ActiveSec,
