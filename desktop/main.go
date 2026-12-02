@@ -19,6 +19,12 @@ import (
 //go:embed all:frontend/dist
 var assets embed.FS
 
+//go:embed assets/appicon.png
+var appIcon []byte
+
+//go:embed assets/trayicon.png
+var trayIcon []byte
+
 func main() {
 	store, err := localstore.OpenDefault()
 	if err != nil {
@@ -62,6 +68,7 @@ func main() {
 	app = application.New(application.Options{
 		Name:        "Orange-Time",
 		Description: "跨设备学习-游戏 1:1 对冲桌面计时器",
+		Icon:        appIcon,
 		Services: []application.Service{
 			application.NewService(svc),
 		},
@@ -94,6 +101,7 @@ func main() {
 
 	// Native System Tray (Windows notification area & macOS Menu Bar)
 	tray := app.SystemTray.New()
+	tray.SetIcon(trayIcon)
 	tray.SetTooltip("Orange-Time 桌面计时器")
 	if runtime.GOOS == "darwin" {
 		tray.SetLabel("OT 待机")

@@ -8,7 +8,7 @@ COPY server/web-dashboard/ ./
 RUN pnpm build
 
 # Stage 2: Build pure-Go Ubuntu Server binary (with embedded webdist)
-FROM golang:1.24-alpine AS go-builder
+FROM golang:1.26-alpine AS go-builder
 WORKDIR /src
 COPY shared/go ./shared/go
 COPY server ./server
