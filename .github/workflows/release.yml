@@ -50,6 +50,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: server-artifacts
+          compression-level: 0
           path: |
             dist/orange-time-server-linux-amd64.tar.gz
             dist/orange-time-server-linux-arm64.tar.gz
@@ -125,6 +126,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: desktop-${{ matrix.os }}
+          compression-level: 0
           path: |
             dist/*.zip
             dist/*.tar.gz
@@ -134,11 +136,23 @@ jobs:
     needs: [build-server, build-desktop]
     runs-on: ubuntu-latest
     steps:
-      - name: Download all artifacts
+      - name: Download server artifacts
         uses: actions/download-artifact@v4
         with:
+          name: server-artifacts
           path: release-files
-          merge-multiple: true
+
+      - name: Download Windows desktop artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: desktop-windows-latest
+          path: release-files
+
+      - name: Download macOS desktop artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: desktop-macos-latest
+          path: release-files
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
