@@ -580,7 +580,7 @@ export default function App() {
               </button>
               <button
                 onClick={handleSaveSettings}
-                className="px-4 py-2 rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-sm font-semibold text-white shadow-sm"
+                className="px-4 py-2 rounded-xl bg-orange-500 hover:bg-orange-600 dark:bg-orange-600 dark:hover:bg-orange-500 text-sm font-medium text-white shadow-sm transition"
               >
                 保存生效
               </button>
@@ -613,7 +613,7 @@ export default function App() {
               </button>
               <button
                 onClick={handleSubmitIPhone}
-                className="px-4 py-2 rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-sm font-semibold text-white shadow-sm"
+                className="px-4 py-2 rounded-xl bg-orange-500 hover:bg-orange-600 dark:bg-orange-600 dark:hover:bg-orange-500 text-sm font-medium text-white shadow-sm transition"
               >
                 解析并入库
               </button>

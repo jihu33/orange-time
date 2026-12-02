@@ -421,7 +421,7 @@ export default function App() {
           </div>
           <div className="flex items-center justify-between pt-1">
             <span className="text-stone-600 dark:text-stone-300">默认事件类型</span>
-            <div className="flex gap-1">
+            <div className="flex gap-1 p-0.5 rounded-lg bg-orange-100/70 dark:bg-[#1C1917] border border-orange-200/70 dark:border-stone-800">
               {(['STUDY', 'GAME'] as Phase[]).map((p) => (
                 <button
                   key={p}
@@ -429,10 +429,8 @@ export default function App() {
                   onClick={() => setDraftConfig({ ...draftConfig, default_phase: p })}
                   className={`px-2.5 py-1 rounded-md text-[11px] font-medium transition ${
                     draftConfig.default_phase === p
-                      ? p === 'STUDY'
-                        ? 'bg-emerald-600 text-white shadow-sm'
-                        : 'bg-violet-600 text-white shadow-sm'
-                      : 'bg-orange-100/70 dark:bg-stone-800 text-stone-600 dark:text-stone-400'
+                      ? 'bg-white text-orange-600 shadow-sm dark:bg-orange-500/20 dark:text-orange-200 dark:ring-1 dark:ring-orange-500/40'
+                      : 'text-stone-500 hover:text-stone-800 dark:text-stone-400 dark:hover:text-stone-200'
                   }`}
                 >
                   {p === 'STUDY' ? '学习' : '游戏'}
@@ -449,7 +447,7 @@ export default function App() {
               onClick={() => setDraftConfig({ ...draftConfig, auto_start: !draftConfig.auto_start })}
               className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full transition-colors duration-200 ${
                 draftConfig.auto_start
-                  ? 'bg-gradient-to-r from-orange-500 to-amber-500 shadow-inner'
+                  ? 'bg-orange-500 dark:bg-orange-600'
                   : 'bg-stone-300 dark:bg-stone-700'
               }`}
             >
@@ -471,13 +469,13 @@ export default function App() {
             <button
               onClick={handleSaveSettings}
               disabled={busy}
-              className="flex-1 py-2 rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white font-semibold shadow-sm transition"
+              className="flex-1 py-2 rounded-xl bg-orange-500 hover:bg-orange-600 dark:bg-orange-600 dark:hover:bg-orange-500 text-white font-medium shadow-sm transition"
             >
               保存设置
             </button>
             <button
               onClick={() => setShowSettings(false)}
-              className="px-3 py-2 rounded-xl bg-orange-100/80 hover:bg-orange-200/80 dark:bg-stone-800 dark:hover:bg-stone-700 text-stone-700 dark:text-stone-300"
+              className="px-3.5 py-2 rounded-xl bg-orange-100/80 hover:bg-orange-200/80 dark:bg-stone-800 dark:hover:bg-stone-700 text-stone-700 dark:text-stone-300 transition"
             >
               取消
             </button>
@@ -487,13 +485,13 @@ export default function App() {
         /* STATE 1: STANDBY */
         <div className="flex-1 p-3.5 flex flex-col justify-between gap-3 overflow-y-auto">
           <div className="space-y-3">
-            <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-orange-100/60 dark:bg-[#1C1917] border border-orange-200/70 dark:border-stone-800">
+            <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-orange-100/70 dark:bg-[#1C1917] border border-orange-200/70 dark:border-stone-800">
               <button
                 onClick={() => setPhase('STUDY')}
                 className={`py-2 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition ${
                   phase === 'STUDY' || isOffline
-                    ? 'bg-emerald-600 text-white shadow'
-                    : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200'
+                    ? 'bg-white text-orange-600 shadow-sm ring-1 ring-orange-200/80 dark:bg-orange-500/20 dark:text-orange-200 dark:ring-orange-500/40'
+                    : 'text-stone-500 dark:text-stone-400 hover:text-stone-800 dark:hover:text-stone-200'
                 }`}
               >
                 <BookOpen className="w-3.5 h-3.5" /> 学习
@@ -503,10 +501,10 @@ export default function App() {
                 disabled={isOffline}
                 className={`py-2 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition ${
                   !isOffline && phase === 'GAME'
-                    ? 'bg-violet-600 text-white shadow'
+                    ? 'bg-white text-orange-600 shadow-sm ring-1 ring-orange-200/80 dark:bg-orange-500/20 dark:text-orange-200 dark:ring-orange-500/40'
                     : isOffline
                       ? 'text-stone-400 dark:text-stone-600 cursor-not-allowed'
-                      : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200'
+                      : 'text-stone-500 dark:text-stone-400 hover:text-stone-800 dark:hover:text-stone-200'
                 }`}
                 title={isOffline ? '外出离线模式仅记录学习时长' : '开始游戏计时'}
               >
@@ -546,11 +544,7 @@ export default function App() {
           <button
             onClick={handleStartNew}
             disabled={busy}
-            className={`w-full py-3 rounded-xl font-semibold text-sm flex items-center justify-center gap-2 transition shadow-md ${
-              isOffline || phase === 'STUDY'
-                ? 'bg-emerald-600 hover:bg-emerald-500 text-white'
-                : 'bg-violet-600 hover:bg-violet-500 text-white'
-            }`}
+            className="w-full py-3 rounded-xl font-semibold text-sm flex items-center justify-center gap-2 transition shadow-sm bg-orange-500 hover:bg-orange-600 dark:bg-orange-600 dark:hover:bg-orange-500 text-white"
           >
             <Play className="w-4 h-4 fill-current" />
             {isOffline ? '开始离线学习（记为成功）' : phase === 'STUDY' ? '开始学习计时' : '开始游戏计时'}
@@ -579,13 +573,13 @@ export default function App() {
 
             <div className="grid grid-cols-2 gap-2">
               <div
-                className={`p-2.5 rounded-xl border ${
+                className={`p-2.5 rounded-xl border transition ${
                   activeSeg?.phase === 'GAME'
-                    ? 'bg-violet-50 dark:bg-violet-500/15 border-violet-300 dark:border-violet-500/50'
+                    ? 'bg-orange-50 dark:bg-orange-500/15 border-orange-400 dark:border-orange-500/60 shadow-sm'
                     : 'bg-white dark:bg-[#1C1917] border-orange-200/70 dark:border-stone-800'
                 }`}
               >
-                <div className="text-[10px] text-violet-700 dark:text-violet-300 flex items-center gap-1">
+                <div className="text-[10px] text-orange-700 dark:text-orange-300 flex items-center gap-1">
                   <Gamepad2 className="w-3 h-3" /> 游戏时长
                 </div>
                 <div className="font-mono text-lg font-bold tabular-nums text-stone-900 dark:text-white mt-0.5">
@@ -593,9 +587,9 @@ export default function App() {
                 </div>
               </div>
               <div
-                className={`p-2.5 rounded-xl border ${
+                className={`p-2.5 rounded-xl border transition ${
                   activeSeg?.phase === 'STUDY'
-                    ? 'bg-emerald-50 dark:bg-emerald-500/15 border-emerald-300 dark:border-emerald-500/50'
+                    ? 'bg-orange-50 dark:bg-orange-500/15 border-orange-400 dark:border-orange-500/60 shadow-sm'
                     : 'bg-white dark:bg-[#1C1917] border-orange-200/70 dark:border-stone-800'
                 }`}
               >
@@ -632,7 +626,7 @@ export default function App() {
                 <button
                   onClick={handlePause}
                   disabled={busy}
-                  className="py-2 rounded-xl bg-orange-100/90 hover:bg-orange-200/80 dark:bg-stone-800 dark:hover:bg-stone-700 text-stone-800 dark:text-stone-100 text-xs font-medium flex items-center justify-center gap-1.5"
+                  className="py-2 rounded-xl bg-orange-100/90 hover:bg-orange-200/80 dark:bg-stone-800 dark:hover:bg-stone-700 text-stone-800 dark:text-stone-100 text-xs font-medium flex items-center justify-center gap-1.5 transition"
                 >
                   <Pause className="w-3.5 h-3.5" /> 暂停 / 待接力
                 </button>
@@ -640,11 +634,7 @@ export default function App() {
                   <button
                     onClick={() => handleRelay(activeSeg.phase === 'GAME' ? 'STUDY' : 'GAME')}
                     disabled={busy}
-                    className={`py-2 rounded-xl text-xs font-medium flex items-center justify-center gap-1.5 text-white ${
-                      activeSeg.phase === 'GAME'
-                        ? 'bg-emerald-600 hover:bg-emerald-500'
-                        : 'bg-violet-600 hover:bg-violet-500'
-                    }`}
+                    className="py-2 rounded-xl text-xs font-medium flex items-center justify-center gap-1.5 bg-orange-500 hover:bg-orange-600 dark:bg-orange-600 dark:hover:bg-orange-500 text-white transition"
                   >
                     <ArrowRightLeft className="w-3.5 h-3.5" />
                     {activeSeg.phase === 'GAME' ? '转学习补齐' : '转游戏'}
@@ -660,7 +650,7 @@ export default function App() {
                 <button
                   onClick={() => handleRelay('STUDY')}
                   disabled={busy}
-                  className="py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-medium flex items-center justify-center gap-1.5"
+                  className="py-2 rounded-xl bg-orange-500 hover:bg-orange-600 dark:bg-orange-600 dark:hover:bg-orange-500 text-white text-xs font-medium flex items-center justify-center gap-1.5 transition"
                 >
                   <BookOpen className="w-3.5 h-3.5" />
                   {activeSeg ? '接管并学习' : '继续 / 接力学习'}
@@ -668,10 +658,10 @@ export default function App() {
                 <button
                   onClick={() => !isOffline && handleRelay('GAME')}
                   disabled={busy || isOffline}
-                  className={`py-2 rounded-xl text-xs font-medium flex items-center justify-center gap-1.5 ${
+                  className={`py-2 rounded-xl text-xs font-medium flex items-center justify-center gap-1.5 transition ${
                     isOffline
                       ? 'bg-orange-50 dark:bg-[#1C1917] text-stone-400 dark:text-stone-600 cursor-not-allowed'
-                      : 'bg-violet-600 hover:bg-violet-500 text-white'
+                      : 'bg-orange-100/90 hover:bg-orange-200/80 dark:bg-stone-800 dark:hover:bg-stone-700 text-stone-800 dark:text-stone-100'
                   }`}
                 >
                   <Gamepad2 className="w-3.5 h-3.5" />
