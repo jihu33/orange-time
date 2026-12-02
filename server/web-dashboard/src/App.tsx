@@ -8,6 +8,7 @@ import {
   setStoredToken,
   UnauthorizedError,
 } from './api'
+import { ActivityHeatmap } from './components/ActivityHeatmap'
 import { DeviceUsageGrid } from './components/DeviceUsageGrid'
 import { EventLedger } from './components/EventLedger'
 import { IPhoneImportModal } from './components/IPhoneImportModal'
@@ -48,7 +49,7 @@ export default function App() {
 
     Promise.all([
       apiFetch(`/api/v1/days/${selectedDay}`, { signal: controller.signal }),
-      apiFetch('/api/v1/days?limit=30', { signal: controller.signal }),
+      apiFetch('/api/v1/days?limit=365', { signal: controller.signal }),
     ])
       .then(async ([repRes, calRes]) => {
         if (!repRes.ok) throw new Error(`获取当日报表失败 (${repRes.status})`)
@@ -238,11 +239,19 @@ export default function App() {
           </div>
         )}
 
+        <ActivityHeatmap
+          calendar={calendar}
+          selectedDate={report?.day.day_date || ''}
+          theme={theme}
+          loading={loading}
+          onSelectDay={setSelectedDay}
+        />
+
         <section className="flex items-center gap-2 overflow-x-auto pb-1">
           <div className="flex items-center gap-1.5 text-xs text-ink-secondary shrink-0 pr-1">
-            <Calendar className="w-4 h-4" /> 近 30 天：
+            <Calendar className="w-4 h-4" /> 近 30 天快捷切换：
           </div>
-          {calendar.map((c) => {
+          {calendar.slice(0, 30).map((c) => {
             const active = report?.day.day_date === c.day_date
             return (
               <button
