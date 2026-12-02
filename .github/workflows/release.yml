@@ -116,8 +116,8 @@ jobs:
         working-directory: desktop
         run: |
           mkdir -p ../dist
-          GOARCH=arm64 go build -trimpath -ldflags="-s -w" -o ../dist/orange-time-macos-arm64 .
-          GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o ../dist/orange-time-macos-amd64 .
+          CGO_ENABLED=1 GOARCH=arm64 go build -trimpath -ldflags="-s -w" -o ../dist/orange-time-macos-arm64 .
+          CGO_ENABLED=1 GOARCH=amd64 CGO_CFLAGS="-arch x86_64" CGO_LDFLAGS="-arch x86_64" go build -trimpath -ldflags="-s -w" -o ../dist/orange-time-macos-amd64 .
           tar -czf ../dist/orange-time-macos-arm64.tar.gz -C ../dist orange-time-macos-arm64
           tar -czf ../dist/orange-time-macos-amd64.tar.gz -C ../dist orange-time-macos-amd64
 
