@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "../../../shared/theme/orange-theme.css";
 @custom-variant dark (&:where(.dark, .dark *));
 
 @font-face {
