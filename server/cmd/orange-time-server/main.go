@@ -11,10 +11,10 @@ import (
 	"syscall"
 	"time"
 
-	"time-friend/server/internal/api"
-	"time-friend/server/internal/coordinator"
-	"time-friend/server/internal/cutoff"
-	"time-friend/server/internal/storage"
+	"orange-time/server/internal/api"
+	"orange-time/server/internal/coordinator"
+	"orange-time/server/internal/cutoff"
+	"orange-time/server/internal/storage"
 )
 
 //go:embed all:webdist
@@ -22,7 +22,7 @@ var embeddedWebFS embed.FS
 
 func main() {
 	port := envOr("PORT", "8080")
-	dbPath := envOr("DB_PATH", "./data/time-friend.db")
+	dbPath := envOr("DB_PATH", "./data/orange-time.db")
 	tzName := envOr("TZ", "Asia/Shanghai")
 	apiToken := os.Getenv("API_TOKEN")
 
@@ -59,14 +59,14 @@ func main() {
 	}
 
 	go func() {
-		log.Printf("Time-Friend Ubuntu server listening on :%s (db=%s, tz=%s)", port, dbPath, loc.String())
+		log.Printf("Orange-Time Ubuntu server listening on :%s (db=%s, tz=%s)", port, dbPath, loc.String())
 		if err := httpSrv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
 			log.Fatalf("http server error: %v", err)
 		}
 	}()
 
 	<-ctx.Done()
-	log.Println("shutting down Time-Friend server...")
+	log.Println("shutting down Orange-Time server...")
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 	_ = httpSrv.Shutdown(shutdownCtx)

@@ -84,7 +84,7 @@ export default function App() {
   if (!state) {
     return (
       <div className="h-full w-full flex items-center justify-center bg-slate-950/90 rounded-2xl border border-slate-800 text-xs text-slate-400">
-        正在连接 Time-Friend...
+        正在连接 Orange-Time...
       </div>
     )
   }

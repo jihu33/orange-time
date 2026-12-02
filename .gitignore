@@ -1,6 +1,6 @@
 # Binaries & build artifacts
 *.exe
-server/time-friend-server-linux
+server/orange-time-server-linux
 server/data/
 *.db
 *.db-wal
@@ -10,7 +10,7 @@ server/data/
 node_modules/
 *.tsbuildinfo
 desktop/frontend/dist/
-server/cmd/time-friend-server/webdist/assets/
+server/cmd/orange-time-server/webdist/assets/
 
 # OS / IDE
 .DS_Store

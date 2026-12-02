@@ -12,18 +12,18 @@ FROM golang:1.24-alpine AS go-builder
 WORKDIR /src
 COPY shared/go ./shared/go
 COPY server ./server
-COPY --from=web-builder /src/server/cmd/time-friend-server/webdist ./server/cmd/time-friend-server/webdist
+COPY --from=web-builder /src/server/cmd/orange-time-server/webdist ./server/cmd/orange-time-server/webdist
 WORKDIR /src/server
-RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o /out/time-friend-server ./cmd/time-friend-server
+RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o /out/orange-time-server ./cmd/orange-time-server
 
 # Stage 3: Minimal runtime image
 FROM alpine:3.21
 RUN apk add --no-cache tzdata ca-certificates
 WORKDIR /app
-COPY --from=go-builder /out/time-friend-server /app/time-friend-server
+COPY --from=go-builder /out/orange-time-server /app/orange-time-server
 VOLUME ["/app/data"]
 EXPOSE 8080
 ENV PORT=8080
-ENV DB_PATH=/app/data/time-friend.db
+ENV DB_PATH=/app/data/orange-time.db
 ENV TZ=Asia/Shanghai
-ENTRYPOINT ["/app/time-friend-server"]
+ENTRYPOINT ["/app/orange-time-server"]

@@ -1,4 +1,4 @@
-# Time-Friend
+# Orange-Time
 
 跨设备 1:1 学习-游戏对冲桌面计时器与每日全设备时间账本（Windows 11 + Ubuntu Server + iPhone 14，原生架构预留 macOS）。
 
@@ -34,9 +34,9 @@ cd desktop/frontend
 pnpm install
 pnpm build
 
-# 2. 编译桌面客户端（Windows 下会生成 time-friend.exe，macOS 下可直接编译运行）
+# 2. 编译桌面客户端（Windows 下会生成 orange-time.exe，macOS 下可直接编译运行）
 cd ..
-go build -ldflags="-H windowsgui" -o time-friend.exe .
+go build -ldflags="-H windowsgui" -o orange-time.exe .
 ```
 
 首次启动后点击挂件右上角 **⚙️ 设置**：

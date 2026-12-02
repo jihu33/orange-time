@@ -10,7 +10,7 @@ import (
 
 	_ "modernc.org/sqlite"
 
-	"time-friend/shared/model"
+	"orange-time/shared/model"
 )
 
 type Store struct {

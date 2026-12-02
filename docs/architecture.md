@@ -1,4 +1,4 @@
-# Time-Friend 需求规格与软件架构设计方案（定稿版）
+# Orange-Time 需求规格与软件架构设计方案（定稿版）
 
 ## 一、 需求规格完整定稿
 
@@ -229,18 +229,18 @@ erDiagram
 
 ---
 
-### 3.4 Monorepo 工程目录规划（`d:\huhu\time-friend`）
+### 3.4 Monorepo 工程目录规划（`d:\huhu\orange-time`）
 
 前后端均高度统一（后端全 Go，前端全 React + TypeScript + TailwindCSS），目录结构清晰解耦：
 
 ```text
-d:\huhu\time-friend\
+d:\huhu\orange-time\
 ├── go.work                        # Go Workspace 管理 shared / server / desktop
 ├── shared/
 │   ├── go/                        # Go 共享包: 领域实体、事件成败状态机、WS消息协议
 │   └── ui-types/                  # TypeScript 共享类型定义 (供桌面端与Web看板共用)
 ├── server/                        # Ubuntu 服务端 (Go + SQLite + Docker Compose)
-│   ├── cmd/time-friend-server/    # 服务端入口 (内嵌构建后的 web-dashboard 静态资源)
+│   ├── cmd/orange-time-server/    # 服务端入口 (内嵌构建后的 web-dashboard 静态资源)
 │   ├── internal/
 │   │   ├── coordinator/           # WebSocket 跨机互斥锁与活跃事件实时接力状态机
 │   │   ├── cutoff/                # 作息分界点严格一刀切定时调度器

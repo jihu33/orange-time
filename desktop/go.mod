@@ -1,4 +1,4 @@
-module time-friend/desktop
+module orange-time/desktop
 
 go 1.26.0
 
@@ -8,7 +8,7 @@ require (
 	github.com/wailsapp/wails/v3 v3.1.0
 	golang.org/x/sys v0.48.0
 	modernc.org/sqlite v1.44.3
-	time-friend/shared v0.0.0
+	orange-time/shared v0.0.0
 )
 
 require (
@@ -27,4 +27,4 @@ require (
 	modernc.org/memory v1.11.0 // indirect
 )
 
-replace time-friend/shared => ../shared/go
+replace orange-time/shared => ../shared/go

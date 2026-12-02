@@ -1,10 +1,10 @@
 package appservice
 
 import (
-	"time-friend/desktop/internal/engine"
-	"time-friend/desktop/internal/localstore"
-	"time-friend/shared/model"
-	"time-friend/shared/protocol"
+	"orange-time/desktop/internal/engine"
+	"orange-time/desktop/internal/localstore"
+	"orange-time/shared/model"
+	"orange-time/shared/protocol"
 )
 
 // TimerService is bound directly to the Wails v3 React frontend.

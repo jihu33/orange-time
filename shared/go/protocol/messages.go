@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"time"
 
-	"time-friend/shared/model"
+	"orange-time/shared/model"
 )
 
 // WebSocket message type constants

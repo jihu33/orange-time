@@ -11,12 +11,12 @@ import (
 
 	"github.com/gorilla/websocket"
 
-	"time-friend/server/internal/coordinator"
-	"time-friend/server/internal/cutoff"
-	"time-friend/server/internal/iosparse"
-	"time-friend/server/internal/storage"
-	"time-friend/shared/model"
-	"time-friend/shared/protocol"
+	"orange-time/server/internal/coordinator"
+	"orange-time/server/internal/cutoff"
+	"orange-time/server/internal/iosparse"
+	"orange-time/server/internal/storage"
+	"orange-time/shared/model"
+	"orange-time/shared/protocol"
 )
 
 type Server struct {

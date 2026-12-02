@@ -1,15 +1,15 @@
 services:
-  time-friend-server:
+  orange-time-server:
     build:
       context: ..
       dockerfile: server/Dockerfile
-    container_name: time-friend-server
+    container_name: orange-time-server
     restart: unless-stopped
     ports:
       - "8080:8080"
     environment:
       - PORT=8080
-      - DB_PATH=/app/data/time-friend.db
+      - DB_PATH=/app/data/orange-time.db
       - TZ=Asia/Shanghai
       # 可选：取消下方注释设置局域网访问令牌（桌面端与 iPhone 快捷指令同步填写相同 Token）
       # - API_TOKEN=your-secret-token

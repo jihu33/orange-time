@@ -10,10 +10,10 @@ import (
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 
-	"time-friend/desktop/internal/appservice"
-	"time-friend/desktop/internal/engine"
-	"time-friend/desktop/internal/localstore"
-	"time-friend/desktop/internal/osprobe"
+	"orange-time/desktop/internal/appservice"
+	"orange-time/desktop/internal/engine"
+	"orange-time/desktop/internal/localstore"
+	"orange-time/desktop/internal/osprobe"
 )
 
 //go:embed all:frontend/dist
@@ -60,7 +60,7 @@ func main() {
 	svc := appservice.New(eng, toggleClickThrough, openDashboard)
 
 	app = application.New(application.Options{
-		Name:        "Time-Friend",
+		Name:        "Orange-Time",
 		Description: "跨设备学习-游戏 1:1 对冲桌面计时器",
 		Services: []application.Service{
 			application.NewService(svc),
@@ -74,7 +74,7 @@ func main() {
 	})
 
 	mainWin = app.Window.NewWithOptions(application.WebviewWindowOptions{
-		Title:          "Time-Friend",
+		Title:          "Orange-Time",
 		Width:          360,
 		Height:         460,
 		MinWidth:       260,
@@ -94,9 +94,9 @@ func main() {
 
 	// Native System Tray (Windows notification area & macOS Menu Bar)
 	tray := app.SystemTray.New()
-	tray.SetTooltip("Time-Friend 桌面计时器")
+	tray.SetTooltip("Orange-Time 桌面计时器")
 	if runtime.GOOS == "darwin" {
-		tray.SetLabel("TF 待机")
+		tray.SetLabel("OT 待机")
 	}
 
 	trayMenu := app.NewMenu()
@@ -115,7 +115,7 @@ func main() {
 		openDashboard(eng.ViewState().Config.ServerURL)
 	})
 	trayMenu.AddSeparator()
-	trayMenu.Add("退出 Time-Friend").OnClick(func(c *application.Context) {
+	trayMenu.Add("退出 Orange-Time").OnClick(func(c *application.Context) {
 		cancel()
 		app.Quit()
 	})
@@ -123,7 +123,7 @@ func main() {
 
 	// Push live state updates to React frontend & macOS Menu Bar
 	eng.SetOnChange(func(vs engine.ViewState) {
-		app.Event.Emit("timefriend:state", vs)
+		app.Event.Emit("orangetime:state", vs)
 		if runtime.GOOS == "darwin" {
 			tray.SetLabel(formatTrayLabel(vs))
 		}
@@ -139,9 +139,9 @@ func main() {
 func formatTrayLabel(vs engine.ViewState) string {
 	if vs.ActiveEvent == nil || vs.ActiveSegment == nil {
 		if vs.OfflineStudyOnly {
-			return "TF 离线"
+			return "OT 离线"
 		}
-		return "TF 待机"
+		return "OT 待机"
 	}
 	elapsed := time.Since(vs.ActiveSegment.StartAt)
 	if elapsed < 0 {

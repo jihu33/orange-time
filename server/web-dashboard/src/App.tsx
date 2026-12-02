@@ -203,10 +203,10 @@ export default function App() {
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-violet-600 flex items-center justify-center font-bold text-white shadow-lg">
-              TF
+              OT
             </div>
             <div>
-              <h1 className="text-base font-bold tracking-tight">Time-Friend 每日时间账本</h1>
+              <h1 className="text-base font-bold tracking-tight">Orange-Time 每日时间账本</h1>
               <p className="text-xs text-slate-400">
                 当前作息日：{report?.day.day_date || '...'} · 分界点{' '}
                 {String(report?.settings.cutoff_hour ?? 4).padStart(2, '0')}:

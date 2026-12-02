@@ -5,9 +5,9 @@ import (
 	"log"
 	"time"
 
-	"time-friend/server/internal/coordinator"
-	"time-friend/server/internal/storage"
-	"time-friend/shared/model"
+	"orange-time/server/internal/coordinator"
+	"orange-time/server/internal/storage"
+	"orange-time/shared/model"
 )
 
 // Scheduler triggers strict daily cutoff at the configured hour:minute.

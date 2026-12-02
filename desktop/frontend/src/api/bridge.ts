@@ -1,7 +1,7 @@
 import { Call, Events } from '@wailsio/runtime'
 import type { ClientConfig, Phase, ViewState } from '../types'
 
-const SERVICE_PREFIX = 'time-friend/desktop/internal/appservice.TimerService.'
+const SERVICE_PREFIX = 'orange-time/desktop/internal/appservice.TimerService.'
 
 function isWailsEnv(): boolean {
   return typeof window !== 'undefined' && Boolean((window as unknown as Record<string, unknown>)._wails)
@@ -64,7 +64,7 @@ export const bridge = {
     if (!isWailsEnv()) {
       return () => {}
     }
-    return Events.On('timefriend:state', (ev: { data?: ViewState[] | ViewState }) => {
+    return Events.On('orangetime:state', (ev: { data?: ViewState[] | ViewState }) => {
       const payload = Array.isArray(ev?.data) ? ev.data[0] : ev?.data
       if (payload) {
         cb(payload)

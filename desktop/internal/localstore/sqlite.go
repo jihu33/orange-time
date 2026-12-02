@@ -12,7 +12,7 @@ import (
 	"github.com/google/uuid"
 	_ "modernc.org/sqlite"
 
-	"time-friend/shared/model"
+	"orange-time/shared/model"
 )
 
 type ClientConfig struct {
@@ -70,7 +70,7 @@ func OpenDefault() (*LocalStore, error) {
 	if err != nil {
 		cfgDir = "."
 	}
-	dbPath := filepath.Join(cfgDir, "TimeFriend", "local.db")
+	dbPath := filepath.Join(cfgDir, "OrangeTime", "local.db")
 	return Open(dbPath)
 }
 

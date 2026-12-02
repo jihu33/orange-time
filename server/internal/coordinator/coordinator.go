@@ -10,9 +10,9 @@ import (
 	"github.com/google/uuid"
 	"github.com/gorilla/websocket"
 
-	"time-friend/server/internal/storage"
-	"time-friend/shared/model"
-	"time-friend/shared/protocol"
+	"orange-time/server/internal/storage"
+	"orange-time/shared/model"
+	"orange-time/shared/protocol"
 )
 
 type ClientConn struct {

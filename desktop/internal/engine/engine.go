@@ -16,10 +16,10 @@ import (
 	"github.com/google/uuid"
 	"github.com/gorilla/websocket"
 
-	"time-friend/desktop/internal/localstore"
-	"time-friend/desktop/internal/osprobe"
-	"time-friend/shared/model"
-	"time-friend/shared/protocol"
+	"orange-time/desktop/internal/localstore"
+	"orange-time/desktop/internal/osprobe"
+	"orange-time/shared/model"
+	"orange-time/shared/protocol"
 )
 
 type ViewState struct {
@@ -92,7 +92,7 @@ func (e *Engine) SetOnChange(fn func(ViewState)) {
 func (e *Engine) Start(ctx context.Context) {
 	// Apply login auto-start setting on boot
 	if exe, err := os.Executable(); err == nil {
-		_ = e.probe.SetAutoStart("TimeFriend", exe, e.cfg.AutoStart)
+		_ = e.probe.SetAutoStart("OrangeTime", exe, e.cfg.AutoStart)
 	}
 	go e.bgTrackerLoop(ctx)
 	go e.wsLoop(ctx)
@@ -175,7 +175,7 @@ func (e *Engine) UpdateConfig(cfg localstore.ClientConfig) error {
 	err := e.store.SaveConfig(cfg)
 	if oldAuto != cfg.AutoStart {
 		if exe, exErr := os.Executable(); exErr == nil {
-			_ = e.probe.SetAutoStart("TimeFriend", exe, cfg.AutoStart)
+			_ = e.probe.SetAutoStart("OrangeTime", exe, cfg.AutoStart)
 		}
 	}
 	if oldURL != cfg.ServerURL && e.wsConn != nil {

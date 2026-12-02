@@ -4,9 +4,9 @@ import (
 	"testing"
 	"time"
 
-	"time-friend/server/internal/storage"
-	"time-friend/shared/model"
-	"time-friend/shared/protocol"
+	"orange-time/server/internal/storage"
+	"orange-time/shared/model"
+	"orange-time/shared/protocol"
 )
 
 func setupTestCoordinator(t *testing.T, start time.Time) (*Coordinator, *storage.Store, *time.Time) {

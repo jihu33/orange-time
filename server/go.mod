@@ -1,4 +1,4 @@
-module time-friend/server
+module orange-time/server
 
 go 1.26.0
 
@@ -6,7 +6,7 @@ require (
 	github.com/google/uuid v1.6.0
 	github.com/gorilla/websocket v1.5.3
 	modernc.org/sqlite v1.44.3
-	time-friend/shared v0.0.0
+	orange-time/shared v0.0.0
 )
 
 require (
@@ -24,4 +24,4 @@ require (
 	modernc.org/memory v1.11.0 // indirect
 )
 
-replace time-friend/shared => ../shared/go
+replace orange-time/shared => ../shared/go

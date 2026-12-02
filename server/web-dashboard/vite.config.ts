@@ -14,7 +14,7 @@ export default defineConfig({
     },
   },
   build: {
-    outDir: '../cmd/time-friend-server/webdist',
+    outDir: '../cmd/orange-time-server/webdist',
     emptyOutDir: true,
   },
 })
