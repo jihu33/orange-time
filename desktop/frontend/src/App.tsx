@@ -371,7 +371,7 @@ export default function App() {
             />
           </label>
           <label className="block space-y-1">
-            <span className="text-slate-500 dark:text-slate-400">Ubuntu 服务器地址</span>
+            <span className="text-slate-500 dark:text-slate-400">服务器地址</span>
             <input
               className="w-full px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-orange-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 font-mono text-[11px] focus:outline-none focus:border-orange-500 dark:focus:border-sky-500"
               value={draftConfig.server_url}

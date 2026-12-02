@@ -356,10 +356,10 @@ func (s *Server) handleIPhoneScreenTime(w http.ResponseWriter, r *http.Request) 
 
 	devName := req.DeviceName
 	if devName == "" {
-		devName = "iPhone 14"
+		devName = "iPhone"
 	}
 	iphoneDev := model.Device{
-		ID:           "ios-iphone-14",
+		ID:           "ios-iphone",
 		Name:         devName,
 		OSType:       model.OSIOS,
 		DefaultPhase: model.PhaseStudy,

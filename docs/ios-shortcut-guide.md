@@ -1,21 +1,21 @@
-# iPhone 14 屏幕使用时间一键分享入库指南（iOS 快捷指令）
+# iPhone 屏幕使用时间一键分享入库指南（iOS 快捷指令）
 
-本指南帮助你用 2 分钟在 iPhone 14 上配置系统原生“快捷指令”，实现：
+本指南帮助你用 2 分钟在 iPhone 上配置系统原生“快捷指令”，实现：
 **打开屏幕使用时间 → 截屏 → 点左下角截图预览 → 点“分享” → 点“同步到 Orange-Time”**，3 秒完成每日手机屏幕使用时间入库（无需任何付费第三方 App）。
 
 ---
 
 ## 一、 创建快捷指令步骤
 
-1. 打开 iPhone 14 自带的 **「快捷指令（Shortcuts）」** App，点击右上角 **`+`** 新建快捷指令，命名为 **`同步到 Orange-Time`**。
+1. 打开 iPhone 自带的 **「快捷指令（Shortcuts）」** App，点击右上角 **`+`** 新建快捷指令，命名为 **`同步到 Orange-Time`**。
 2. 点击底部 **`ⓘ`（信息）** 图标，开启 **`在共享表单中显示（Show in Share Sheet）`**，并将“接收”类型仅保留 **「图像（Images）」**。
 3. 依次添加以下 **3 个动作**：
 
    - **动作 1：从图像中提取文本（Extract Text from Image）**
-     - 输入选择 **`快捷指令输入（Shortcut Input）`**（利用 iPhone 14 神经网络引擎离线提取截屏文字）。
+     - 输入选择 **`快捷指令输入（Shortcut Input）`**（利用 iPhone 离线 OCR 提取截屏文字）。
 
    - **动作 2：获取 URL 内容（Get Contents of URL）**
-     - **URL**：填写你家里 Ubuntu 服务器的局域网地址，例如：
+     - **URL**：填写你的服务器地址，例如：
        `http://192.168.1.100:9003/api/v1/iphone/screentime`
      - 展开选项：
        - **方法（Method）**：`POST`
@@ -24,7 +24,7 @@
          - *(若服务端启用了 `API_TOKEN`)*：`Authorization` = `Bearer 你的Token`
        - **请求体（Request Body）**：选择 `JSON`，添加两个字段：
          - `text`（文本）：选择动作 1 的输出 **`来自图像的文本`**
-         - `device_name`（文本）：`iPhone 14`
+         - `device_name`（文本）：`iPhone`
 
    - **动作 3：显示通知（Show Notification）** *(可选，方便确认是否入库成功)*
      - 通知内容填入：`Orange-Time 已同步：` + 动作 2 的结果。
