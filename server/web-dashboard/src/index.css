@@ -7,3 +7,7 @@
     font-family: var(--font-sans);
   }
 }
+
+.ot-heatmap .react-activity-calendar__scroll-container {
+  padding-inline: 0.75rem;
+}

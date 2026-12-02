@@ -129,8 +129,9 @@ export function ActivityHeatmap({
         </div>
       </div>
 
-      <div className="overflow-x-auto px-2 sm:px-4 pb-1 flex justify-center">
+      <div className="overflow-x-auto pb-1 flex justify-center">
         <ActivityCalendar
+          className="ot-heatmap"
           data={activities}
           loading={loading && calendar.length === 0}
           colorScheme={theme}
