@@ -20,3 +20,33 @@
 .wails-nodrag {
   --wails-draggable: no-drag;
 }
+
+@keyframes widget-enter {
+  from {
+    opacity: 0;
+    transform: scale(0.94) translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes capsule-enter {
+  from {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.animate-widget-enter {
+  animation: widget-enter 200ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-capsule-enter {
+  animation: capsule-enter 180ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}

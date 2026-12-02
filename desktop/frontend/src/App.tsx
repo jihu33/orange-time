@@ -58,6 +58,7 @@ export default function App() {
   const [phase, setPhase] = useState<Phase>('STUDY')
   const [titleInput, setTitleInput] = useState('')
   const [compact, setCompact] = useState(false)
+  const [isMorphing, setIsMorphing] = useState(false)
   const [showSettings, setShowSettings] = useState(false)
   const [draftConfig, setDraftConfig] = useState<ClientConfig | null>(null)
   const [busy, setBusy] = useState(false)
@@ -195,11 +196,33 @@ export default function App() {
 
   const recentChips = (isOffline || phase === 'STUDY' ? state.recent_studies : state.recent_games) || []
 
+  function handleToggleCompact(nextCompact: boolean) {
+    if (isMorphing) return
+    setIsMorphing(true)
+    if (nextCompact) {
+      window.setTimeout(async () => {
+        setCompact(true)
+        await bridge.setCompactMode(true)
+        setIsMorphing(false)
+      }, 130)
+    } else {
+      window.setTimeout(async () => {
+        await bridge.setCompactMode(false)
+        setCompact(false)
+        setIsMorphing(false)
+      }, 110)
+    }
+  }
+
   // Compact capsule view for gaming/focus minimal footprint
   if (compact) {
     const runningPhase = activeSeg?.phase
     return (
-      <div className="wails-drag h-full w-full px-3 flex items-center justify-between gap-2 bg-[#FFFBF5]/95 dark:bg-slate-950/90 backdrop-blur-xl rounded-2xl border border-orange-200/90 dark:border-slate-700/80 shadow-xl">
+      <div
+        className={`wails-drag h-full w-full px-3 flex items-center justify-between gap-2 bg-[#FFFBF5]/95 dark:bg-slate-950/90 backdrop-blur-xl rounded-2xl border border-orange-200/90 dark:border-slate-700/80 shadow-xl transition-all duration-150 ease-out ${
+          isMorphing ? 'opacity-0 scale-95' : 'animate-capsule-enter'
+        }`}
+      >
         <div className="flex items-center gap-2 min-w-0">
           {runningPhase === 'GAME' ? (
             <Gamepad2 className="w-4 h-4 text-violet-600 dark:text-violet-400 shrink-0" />
@@ -226,10 +249,7 @@ export default function App() {
           </div>
         </div>
         <button
-          onClick={() => {
-            bridge.setCompactMode(false)
-            setCompact(false)
-          }}
+          onClick={() => handleToggleCompact(false)}
           className="wails-nodrag p-1.5 rounded-lg hover:bg-orange-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300"
           title="展开挂件"
         >
@@ -240,7 +260,11 @@ export default function App() {
   }
 
   return (
-    <div className="h-full w-full flex flex-col bg-[#FFFBF5]/95 dark:bg-slate-950/92 backdrop-blur-xl rounded-2xl border border-orange-200/80 dark:border-slate-800/90 shadow-2xl overflow-hidden text-slate-900 dark:text-slate-100">
+    <div
+      className={`h-full w-full flex flex-col bg-[#FFFBF5]/95 dark:bg-slate-950/92 backdrop-blur-xl rounded-2xl border border-orange-200/80 dark:border-slate-800/90 shadow-2xl overflow-hidden text-slate-900 dark:text-slate-100 transition-all duration-150 ease-out ${
+        isMorphing ? 'opacity-0 scale-95' : 'animate-widget-enter'
+      }`}
+    >
       {/* Top Drag Header */}
       <div className="wails-drag px-3.5 py-2.5 flex items-center justify-between border-b border-orange-200/70 dark:border-slate-800/80 bg-orange-50/70 dark:bg-slate-900/60">
         <div className="flex items-center gap-2">
@@ -297,10 +321,7 @@ export default function App() {
             <Settings className="w-3.5 h-3.5" />
           </button>
           <button
-            onClick={() => {
-              setCompact(true)
-              bridge.setCompactMode(true)
-            }}
+            onClick={() => handleToggleCompact(true)}
             className="p-1.5 rounded-lg hover:bg-orange-100/90 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200"
             title="折叠为迷你胶囊"
           >
