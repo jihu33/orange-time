@@ -222,19 +222,19 @@ export default function App() {
   const passRate = settledTotal > 0 ? Math.round(((report?.day.success_event_count || 0) / settledTotal) * 100) : 100
 
   return (
-    <div className="min-h-screen bg-[#FFFBF5] text-slate-900 dark:bg-slate-950 dark:text-slate-100 transition-colors">
+    <div className="min-h-screen bg-[#FFFBF5] text-stone-900 dark:bg-[#12100E] dark:text-stone-100 transition-colors">
       {/* Top Navbar */}
-      <header className="sticky top-0 z-20 border-b border-orange-200/80 dark:border-slate-800/90 bg-[#FFFBF5]/85 dark:bg-slate-950/85 backdrop-blur-lg">
+      <header className="sticky top-0 z-20 border-b border-orange-200/80 dark:border-orange-500/15 bg-[#FFFBF5]/85 dark:bg-[#161311]/85 backdrop-blur-lg">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <img
               src="/favicon.png"
               alt="Orange-Time"
-              className="w-9 h-9 rounded-xl shadow-md border border-orange-200 dark:border-slate-800"
+              className="w-9 h-9 rounded-xl shadow-md border border-orange-200 dark:border-orange-500/25"
             />
             <div>
               <h1 className="text-base font-bold tracking-tight">Orange-Time 每日时间账本</h1>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
+              <p className="text-xs text-stone-500 dark:text-stone-400">
                 当前作息日：{report?.day.day_date || '...'} · 分界点{' '}
                 {String(report?.settings.cutoff_hour ?? 4).padStart(2, '0')}:
                 {String(report?.settings.cutoff_minute ?? 0).padStart(2, '0')}（严格一刀切）
@@ -245,26 +245,26 @@ export default function App() {
           <div className="flex items-center gap-2">
             <button
               onClick={() => setTheme((t) => (t === 'light' ? 'dark' : 'light'))}
-              className="p-2 rounded-lg bg-white hover:bg-orange-50 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 border border-orange-200 dark:border-slate-700 transition"
+              className="p-2 rounded-lg bg-white hover:bg-orange-50 dark:bg-[#1C1917] dark:hover:bg-orange-500/15 text-stone-600 dark:text-orange-300 border border-orange-200 dark:border-stone-700 transition"
               title={theme === 'light' ? '切换到暗色模式' : '切换到明亮模式'}
             >
-              {theme === 'light' ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4 text-amber-300" />}
+              {theme === 'light' ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4 text-amber-400" />}
             </button>
             <button
               onClick={() => setShowIPhoneModal(true)}
-              className="px-3 py-1.5 rounded-lg bg-white hover:bg-orange-50 dark:bg-slate-800 dark:hover:bg-slate-700 text-xs font-medium text-slate-700 dark:text-slate-200 flex items-center gap-1.5 border border-orange-200 dark:border-slate-700"
+              className="px-3 py-1.5 rounded-lg bg-white hover:bg-orange-50 dark:bg-[#1C1917] dark:hover:bg-orange-500/15 text-xs font-medium text-stone-700 dark:text-stone-200 flex items-center gap-1.5 border border-orange-200 dark:border-stone-700"
             >
-              <Upload className="w-3.5 h-3.5 text-orange-500 dark:text-sky-400" /> 导入 iPhone 文本
+              <Upload className="w-3.5 h-3.5 text-orange-500 dark:text-orange-400" /> 导入 iPhone 文本
             </button>
             <button
               onClick={() => setShowSettings(true)}
-              className="px-3 py-1.5 rounded-lg bg-white hover:bg-orange-50 dark:bg-slate-800 dark:hover:bg-slate-700 text-xs font-medium text-slate-700 dark:text-slate-200 flex items-center gap-1.5 border border-orange-200 dark:border-slate-700"
+              className="px-3 py-1.5 rounded-lg bg-white hover:bg-orange-50 dark:bg-[#1C1917] dark:hover:bg-orange-500/15 text-xs font-medium text-stone-700 dark:text-stone-200 flex items-center gap-1.5 border border-orange-200 dark:border-stone-700"
             >
               <Settings className="w-3.5 h-3.5" /> 规则设置
             </button>
             <button
               onClick={() => loadAll(selectedDay)}
-              className="p-2 rounded-lg bg-white hover:bg-orange-50 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 border border-orange-200 dark:border-slate-700"
+              className="p-2 rounded-lg bg-white hover:bg-orange-50 dark:bg-[#1C1917] dark:hover:bg-orange-500/15 text-stone-600 dark:text-stone-300 border border-orange-200 dark:border-stone-700"
               title="刷新"
             >
               <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
@@ -275,11 +275,11 @@ export default function App() {
 
       <main className="max-w-6xl mx-auto px-4 sm:px-6 py-6 space-y-6">
         {toast && (
-          <div className="px-4 py-2.5 rounded-xl bg-orange-100/90 dark:bg-sky-500/15 border border-orange-200 dark:border-sky-500/30 text-sm text-orange-900 dark:text-sky-200 flex items-center justify-between">
+          <div className="px-4 py-2.5 rounded-xl bg-orange-100/90 dark:bg-orange-500/15 border border-orange-200 dark:border-orange-500/30 text-sm text-orange-900 dark:text-orange-200 flex items-center justify-between">
             <span>{toast}</span>
             <button
               onClick={() => setToast(null)}
-              className="text-xs text-orange-700 dark:text-sky-300 hover:text-slate-900 dark:hover:text-white"
+              className="text-xs text-orange-700 dark:text-orange-300 hover:text-stone-900 dark:hover:text-white"
             >
               关闭
             </button>
@@ -288,7 +288,7 @@ export default function App() {
 
         {/* Calendar Ribbon */}
         <section className="flex items-center gap-2 overflow-x-auto pb-1">
-          <div className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400 shrink-0 pr-1">
+          <div className="flex items-center gap-1.5 text-xs text-stone-500 dark:text-stone-400 shrink-0 pr-1">
             <Calendar className="w-4 h-4" /> 近 30 天：
           </div>
           {calendar.map((c) => {
@@ -299,8 +299,8 @@ export default function App() {
                 onClick={() => setSelectedDay(c.day_date)}
                 className={`px-3 py-1.5 rounded-xl text-xs shrink-0 border transition flex items-center gap-2 ${
                   active
-                    ? 'bg-orange-500/15 dark:bg-sky-600/25 border-orange-500 dark:border-sky-500 text-orange-950 dark:text-white font-semibold'
-                    : 'bg-white dark:bg-slate-900 border-orange-200/80 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:border-orange-300 dark:hover:border-slate-700'
+                    ? 'bg-orange-500/15 dark:bg-orange-500/20 border-orange-500 dark:border-orange-400 text-orange-950 dark:text-orange-100 font-semibold'
+                    : 'bg-white dark:bg-[#1C1917] border-orange-200/80 dark:border-stone-800 text-stone-700 dark:text-stone-300 hover:border-orange-300 dark:hover:border-orange-500/30'
                 }`}
               >
                 <span className="font-mono">{c.day_date.slice(5)}</span>
@@ -580,7 +580,7 @@ export default function App() {
               </button>
               <button
                 onClick={handleSaveSettings}
-                className="px-4 py-2 rounded-xl bg-orange-500 hover:bg-orange-600 dark:bg-sky-600 dark:hover:bg-sky-500 text-sm font-semibold text-white"
+                className="px-4 py-2 rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-sm font-semibold text-white shadow-sm"
               >
                 保存生效
               </button>
@@ -613,7 +613,7 @@ export default function App() {
               </button>
               <button
                 onClick={handleSubmitIPhone}
-                className="px-4 py-2 rounded-xl bg-orange-500 hover:bg-orange-600 dark:bg-sky-600 dark:hover:bg-sky-500 text-sm font-semibold text-white"
+                className="px-4 py-2 rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-sm font-semibold text-white shadow-sm"
               >
                 解析并入库
               </button>
