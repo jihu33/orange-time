@@ -1,0 +1,70 @@
+export type Phase = 'STUDY' | 'GAME'
+export type EventStatus = 'RUNNING' | 'PAUSED_RELAY' | 'SUCCESS' | 'FAILED'
+
+export interface ClientConfig {
+  device_id: string
+  device_name: string
+  server_url: string
+  api_token: string
+  default_phase: Phase
+  study_only_when_offline: boolean
+  auto_start: boolean
+  cutoff_hour: number
+  cutoff_minute: number
+  idle_timeout_minutes: number
+}
+
+export interface Device {
+  id: string
+  name: string
+  os_type: 'windows' | 'macos' | 'ios'
+  default_phase: Phase
+  study_only_when_offline: boolean
+  last_seen_at: string
+}
+
+export interface TimeEvent {
+  id: string
+  day_date: string
+  game_title: string
+  study_title: string
+  total_game_sec: number
+  total_study_sec: number
+  status: EventStatus
+  close_trigger?: string
+  created_offline: boolean
+  created_at: string
+  closed_at?: string
+}
+
+export interface EventSegment {
+  id: string
+  event_id: string
+  device_id: string
+  device_name?: string
+  phase: Phase
+  start_at: string
+  end_at?: string
+  duration_sec: number
+  stop_reason?: string
+  synced: boolean
+}
+
+export interface ViewState {
+  connected: boolean
+  offline_study_only: boolean
+  config: ClientConfig
+  today_date: string
+  today_bg_active_sec: number
+  pending_sync_count: number
+  click_through: boolean
+  active_event: TimeEvent | null
+  active_segment: EventSegment | null
+  active_device_id: string
+  is_owned_by_me: boolean
+  today_events: TimeEvent[]
+  devices: Device[]
+  recent_games: string[]
+  recent_studies: string[]
+  notice?: string
+}

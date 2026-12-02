@@ -1,0 +1,425 @@
+package api
+
+import (
+	"encoding/json"
+	"io/fs"
+	"log"
+	"net/http"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/gorilla/websocket"
+
+	"time-friend/server/internal/coordinator"
+	"time-friend/server/internal/cutoff"
+	"time-friend/server/internal/iosparse"
+	"time-friend/server/internal/storage"
+	"time-friend/shared/model"
+	"time-friend/shared/protocol"
+)
+
+type Server struct {
+	store     *storage.Store
+	coord     *coordinator.Coordinator
+	scheduler *cutoff.Scheduler
+	apiToken  string
+	webFS     fs.FS
+	upgrader  websocket.Upgrader
+}
+
+func NewServer(store *storage.Store, coord *coordinator.Coordinator, sched *cutoff.Scheduler, apiToken string, webFS fs.FS) *Server {
+	return &Server{
+		store:     store,
+		coord:     coord,
+		scheduler: sched,
+		apiToken:  apiToken,
+		webFS:     webFS,
+		upgrader: websocket.Upgrader{
+			CheckOrigin: func(r *http.Request) bool { return true },
+		},
+	}
+}
+
+func (s *Server) Handler() http.Handler {
+	mux := http.NewServeMux()
+	mux.HandleFunc("/api/v1/health", s.handleHealth)
+	mux.HandleFunc("/api/v1/state", s.handleState)
+	mux.HandleFunc("/api/v1/settings", s.handleSettings)
+	mux.HandleFunc("/api/v1/days", s.handleListDays)
+	mux.HandleFunc("/api/v1/days/", s.handleGetDay)
+	mux.HandleFunc("/api/v1/usage/bg", s.handleBGUsage)
+	mux.HandleFunc("/api/v1/sync/offline", s.handleOfflineSync)
+	mux.HandleFunc("/api/v1/iphone/screentime", s.handleIPhoneScreenTime)
+	mux.HandleFunc("/ws", s.handleWS)
+
+	if s.webFS != nil {
+		fileServer := http.FileServer(http.FS(s.webFS))
+		mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+			if strings.HasPrefix(r.URL.Path, "/api/") || r.URL.Path == "/ws" {
+				http.NotFound(w, r)
+				return
+			}
+			// SPA fallback: if file doesn't exist in embedded FS, serve index.html
+			cleanPath := strings.TrimPrefix(r.URL.Path, "/")
+			if cleanPath == "" {
+				cleanPath = "index.html"
+			}
+			if _, err := fs.Stat(s.webFS, cleanPath); err != nil {
+				r2 := r.Clone(r.Context())
+				r2.URL.Path = "/"
+				fileServer.ServeHTTP(w, r2)
+				return
+			}
+			fileServer.ServeHTTP(w, r)
+		})
+	}
+
+	return s.corsMiddleware(s.authMiddleware(mux))
+}
+
+func (s *Server) corsMiddleware(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Access-Control-Allow-Origin", "*")
+		w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization")
+		w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS")
+		if r.Method == http.MethodOptions {
+			w.WriteHeader(http.StatusNoContent)
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
+func (s *Server) authMiddleware(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if s.apiToken == "" || !strings.HasPrefix(r.URL.Path, "/api/") || r.URL.Path == "/api/v1/health" {
+			next.ServeHTTP(w, r)
+			return
+		}
+		auth := r.Header.Get("Authorization")
+		if auth != "Bearer "+s.apiToken && r.URL.Query().Get("token") != s.apiToken {
+			writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "unauthorized"})
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
+func writeJSON(w http.ResponseWriter, status int, v any) {
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	w.WriteHeader(status)
+	_ = json.NewEncoder(w).Encode(v)
+}
+
+func (s *Server) handleHealth(w http.ResponseWriter, r *http.Request) {
+	writeJSON(w, http.StatusOK, map[string]any{
+		"status": "ok",
+		"time":   time.Now().UTC().Format(time.RFC3339),
+	})
+}
+
+func (s *Server) handleState(w http.ResponseWriter, r *http.Request) {
+	snap, err := s.coord.Snapshot()
+	if err != nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+		return
+	}
+	writeJSON(w, http.StatusOK, snap)
+}
+
+func (s *Server) handleSettings(w http.ResponseWriter, r *http.Request) {
+	switch r.Method {
+	case http.MethodGet:
+		cfg, err := s.store.GetSettings()
+		if err != nil {
+			writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+			return
+		}
+		writeJSON(w, http.StatusOK, cfg)
+	case http.MethodPut, http.MethodPost:
+		var cfg model.AppSettings
+		if err := json.NewDecoder(r.Body).Decode(&cfg); err != nil {
+			writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
+			return
+		}
+		if err := s.store.SaveSettings(cfg); err != nil {
+			writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
+			return
+		}
+		if s.scheduler != nil {
+			s.scheduler.Reload()
+		}
+		s.coord.BroadcastSnapshot()
+		writeJSON(w, http.StatusOK, cfg)
+	default:
+		w.WriteHeader(http.StatusMethodNotAllowed)
+	}
+}
+
+func (s *Server) handleListDays(w http.ResponseWriter, r *http.Request) {
+	limit := 30
+	if q := r.URL.Query().Get("limit"); q != "" {
+		if n, err := strconv.Atoi(q); err == nil && n > 0 && n <= 365 {
+			limit = n
+		}
+	}
+	// Ensure today exists in calendar list
+	cfg, _ := s.store.GetSettings()
+	today := model.LogicalDayDate(time.Now(), cfg.CutoffHour, cfg.CutoffMinute, s.store.Location())
+	_, _ = s.store.EnsureLogicalDay(today, cfg)
+
+	rows, err := s.store.ListCalendarDays(limit)
+	if err != nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+		return
+	}
+	out := make([]protocol.CalendarDaySummary, 0, len(rows))
+	for _, row := range rows {
+		out = append(out, protocol.CalendarDaySummary{
+			DayDate:           row.DayDate,
+			SuccessEventCount: row.SuccessEventCount,
+			FailedEventCount:  row.FailedEventCount,
+			TotalStudySec:     row.TotalStudySec,
+			TotalGameSec:      row.TotalGameSec,
+			TotalDeviceSec:    row.TotalDeviceSec,
+		})
+	}
+	writeJSON(w, http.StatusOK, out)
+}
+
+func (s *Server) handleGetDay(w http.ResponseWriter, r *http.Request) {
+	dayDate := strings.TrimPrefix(r.URL.Path, "/api/v1/days/")
+	if dayDate == "" || dayDate == "today" {
+		cfg, _ := s.store.GetSettings()
+		dayDate = model.LogicalDayDate(time.Now(), cfg.CutoffHour, cfg.CutoffMinute, s.store.Location())
+	}
+	cfg, err := s.store.GetSettings()
+	if err != nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+		return
+	}
+	day, err := s.store.EnsureLogicalDay(dayDate, cfg)
+	if err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
+		return
+	}
+	usages, err := s.store.ListDailyUsages(dayDate)
+	if err != nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+		return
+	}
+	events, err := s.store.ListEventsByDay(dayDate)
+	if err != nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+		return
+	}
+	evWithSegs := make([]protocol.EventWithSegments, 0, len(events))
+	for _, ev := range events {
+		segs, _ := s.store.ListSegmentsByEvent(ev.ID)
+		evWithSegs = append(evWithSegs, protocol.EventWithSegments{
+			Event:    ev,
+			Segments: segs,
+		})
+	}
+	writeJSON(w, http.StatusOK, protocol.DailyReportResponse{
+		Day:      day,
+		Usages:   usages,
+		Events:   evWithSegs,
+		Settings: cfg,
+	})
+}
+
+func (s *Server) handleBGUsage(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		w.WriteHeader(http.StatusMethodNotAllowed)
+		return
+	}
+	var req protocol.BGUsageReportRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
+		return
+	}
+	if req.DeviceID == "" {
+		req.DeviceID = req.Device.ID
+	}
+	if req.DeviceID == "" || req.DayDate == "" {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "device_id and day_date are required"})
+		return
+	}
+	if req.Device.ID != "" {
+		req.Device.LastSeenAt = time.Now().UTC()
+		_ = s.store.UpsertDevice(req.Device)
+	}
+	cfg, _ := s.store.GetSettings()
+	err := s.store.UpsertDeviceDailyUsage(model.DeviceDailyUsage{
+		DayDate:   req.DayDate,
+		DeviceID:  req.DeviceID,
+		ActiveSec: req.ActiveSec,
+		Source:    model.SourceDesktopBGProbe,
+		UpdatedAt: time.Now().UTC(),
+	}, cfg)
+	if err != nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
+}
+
+func (s *Server) handleOfflineSync(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		w.WriteHeader(http.StatusMethodNotAllowed)
+		return
+	}
+	var req protocol.OfflineSyncRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
+		return
+	}
+	if req.Device.ID == "" {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "device.id is required"})
+		return
+	}
+	req.Device.LastSeenAt = time.Now().UTC()
+	if err := s.store.UpsertDevice(req.Device); err != nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+		return
+	}
+
+	cfg, _ := s.store.GetSettings()
+	syncedEvents := 0
+	for _, ev := range req.Events {
+		ev.CreatedOffline = true
+		// Offline laptop events are standalone study events -> always evaluated (SUCCESS if study > 0)
+		if ev.Status == "" || ev.Status == model.StatusRunning || ev.Status == model.StatusPausedRelay {
+			ev.Status = model.EvaluateEventOutcome(ev.TotalGameSec, ev.TotalStudySec)
+		}
+		if ev.CloseTrigger == "" {
+			ev.CloseTrigger = model.CloseOfflineStudyFinish
+		}
+		if err := s.store.CreateEvent(ev, cfg); err != nil {
+			log.Printf("offline sync event %s err: %v", ev.ID, err)
+			continue
+		}
+		syncedEvents++
+	}
+
+	syncedSegs := 0
+	for _, seg := range req.Segments {
+		seg.Synced = true
+		if err := s.store.CreateSegment(seg); err != nil {
+			log.Printf("offline sync seg %s err: %v", seg.ID, err)
+			continue
+		}
+		syncedSegs++
+	}
+
+	syncedUsages := 0
+	for _, u := range req.DailyUsages {
+		if u.DeviceID == "" {
+			u.DeviceID = req.Device.ID
+		}
+		if u.Source == "" {
+			u.Source = model.SourceDesktopBGProbe
+		}
+		if err := s.store.UpsertDeviceDailyUsage(u, cfg); err != nil {
+			log.Printf("offline sync usage err: %v", err)
+			continue
+		}
+		syncedUsages++
+	}
+
+	s.coord.BroadcastSnapshot()
+	writeJSON(w, http.StatusOK, protocol.OfflineSyncResponse{
+		SyncedEvents:   syncedEvents,
+		SyncedSegments: syncedSegs,
+		SyncedUsages:   syncedUsages,
+	})
+}
+
+func (s *Server) handleIPhoneScreenTime(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		w.WriteHeader(http.StatusMethodNotAllowed)
+		return
+	}
+	var req protocol.IPhoneScreenTimeRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
+		return
+	}
+
+	parsed, err := iosparse.ParseScreenTimeText(req.Text, time.Now(), s.store.Location(), req.DayDateOverride)
+	if err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
+		return
+	}
+
+	devName := req.DeviceName
+	if devName == "" {
+		devName = "iPhone 14"
+	}
+	iphoneDev := model.Device{
+		ID:           "ios-iphone-14",
+		Name:         devName,
+		OSType:       model.OSIOS,
+		DefaultPhase: model.PhaseStudy,
+		LastSeenAt:   time.Now().UTC(),
+	}
+	if err := s.store.UpsertDevice(iphoneDev); err != nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+		return
+	}
+
+	cfg, _ := s.store.GetSettings()
+	err = s.store.UpsertDeviceDailyUsage(model.DeviceDailyUsage{
+		DayDate:    parsed.DayDate,
+		DeviceID:   iphoneDev.ID,
+		ActiveSec:  parsed.ActiveSec,
+		Source:     model.SourceIOSShortcut,
+		RawPayload: req.Text,
+		UpdatedAt:  time.Now().UTC(),
+	}, cfg)
+	if err != nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+		return
+	}
+
+	writeJSON(w, http.StatusOK, protocol.IPhoneScreenTimeResponse{
+		DayDate:     parsed.DayDate,
+		ActiveSec:   parsed.ActiveSec,
+		ParsedLabel: parsed.ParsedLabel,
+	})
+}
+
+func (s *Server) handleWS(w http.ResponseWriter, r *http.Request) {
+	if s.apiToken != "" && r.URL.Query().Get("token") != s.apiToken && r.Header.Get("Authorization") != "Bearer "+s.apiToken {
+		http.Error(w, "unauthorized", http.StatusUnauthorized)
+		return
+	}
+	conn, err := s.upgrader.Upgrade(w, r, nil)
+	if err != nil {
+		log.Printf("ws upgrade error: %v", err)
+		return
+	}
+	deviceID := r.URL.Query().Get("device_id")
+	cc := s.coord.AttachClient(deviceID, conn)
+	defer func() {
+		s.coord.DetachClient(cc)
+		_ = conn.Close()
+	}()
+
+	// Send initial snapshot immediately
+	if snap, err := s.coord.Snapshot(); err == nil {
+		if msg, err := protocol.NewWSMessage(protocol.MsgStateSnapshot, snap); err == nil {
+			_ = cc.Send(msg)
+		}
+	}
+
+	for {
+		_, data, err := conn.ReadMessage()
+		if err != nil {
+			break
+		}
+		s.coord.HandleWSMessage(cc, data)
+	}
+}

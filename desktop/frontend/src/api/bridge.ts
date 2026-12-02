@@ -1,0 +1,105 @@
+import { Call, Events } from '@wailsio/runtime'
+import type { ClientConfig, Phase, ViewState } from '../types'
+
+const SERVICE_PREFIX = 'time-friend/desktop/internal/appservice.TimerService.'
+
+function isWailsEnv(): boolean {
+  return typeof window !== 'undefined' && Boolean((window as unknown as Record<string, unknown>)._wails)
+}
+
+export const bridge = {
+  async getViewState(): Promise<ViewState> {
+    if (!isWailsEnv()) {
+      return mockViewState()
+    }
+    return await Call.ByName(SERVICE_PREFIX + 'GetViewState')
+  },
+
+  async startEvent(phase: Phase, gameTitle: string, studyTitle: string): Promise<void> {
+    if (!isWailsEnv()) return
+    await Call.ByName(SERVICE_PREFIX + 'StartEvent', phase, gameTitle, studyTitle)
+  },
+
+  async relayEvent(eventId: string, phase: Phase, gameTitle: string, studyTitle: string): Promise<void> {
+    if (!isWailsEnv()) return
+    await Call.ByName(SERVICE_PREFIX + 'RelayEvent', eventId, phase, gameTitle, studyTitle)
+  },
+
+  async pauseEvent(): Promise<void> {
+    if (!isWailsEnv()) return
+    await Call.ByName(SERVICE_PREFIX + 'PauseEvent')
+  },
+
+  async finishEvent(): Promise<void> {
+    if (!isWailsEnv()) return
+    await Call.ByName(SERVICE_PREFIX + 'FinishEvent')
+  },
+
+  async updateConfig(cfg: ClientConfig): Promise<void> {
+    if (!isWailsEnv()) return
+    await Call.ByName(SERVICE_PREFIX + 'UpdateConfig', cfg)
+  },
+
+  async setClickThrough(enabled: boolean): Promise<void> {
+    if (!isWailsEnv()) return
+    await Call.ByName(SERVICE_PREFIX + 'SetClickThrough', enabled)
+  },
+
+  async clearNotice(): Promise<void> {
+    if (!isWailsEnv()) return
+    await Call.ByName(SERVICE_PREFIX + 'ClearNotice')
+  },
+
+  async forceSyncNow(): Promise<void> {
+    if (!isWailsEnv()) return
+    await Call.ByName(SERVICE_PREFIX + 'ForceSyncNow')
+  },
+
+  async openDashboard(): Promise<void> {
+    if (!isWailsEnv()) return
+    await Call.ByName(SERVICE_PREFIX + 'OpenDashboard')
+  },
+
+  subscribeState(cb: (state: ViewState) => void): () => void {
+    if (!isWailsEnv()) {
+      return () => {}
+    }
+    return Events.On('timefriend:state', (ev: { data?: ViewState[] | ViewState }) => {
+      const payload = Array.isArray(ev?.data) ? ev.data[0] : ev?.data
+      if (payload) {
+        cb(payload)
+      }
+    })
+  },
+}
+
+function mockViewState(): ViewState {
+  return {
+    connected: true,
+    offline_study_only: false,
+    config: {
+      device_id: 'preview-pc',
+      device_name: 'Win11-预览机',
+      server_url: 'http://192.168.1.100:8080',
+      api_token: '',
+      default_phase: 'STUDY',
+      study_only_when_offline: true,
+      auto_start: true,
+      cutoff_hour: 4,
+      cutoff_minute: 0,
+      idle_timeout_minutes: 15,
+    },
+    today_date: new Date().toISOString().slice(0, 10),
+    today_bg_active_sec: 7540,
+    pending_sync_count: 0,
+    click_through: false,
+    active_event: null,
+    active_segment: null,
+    active_device_id: '',
+    is_owned_by_me: false,
+    today_events: [],
+    devices: [],
+    recent_games: ['CS2', '黑神话：悟空', '文明6'],
+    recent_studies: ['Go 并发编程', '算法刷题', '论文阅读'],
+  }
+}

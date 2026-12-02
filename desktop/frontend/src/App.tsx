@@ -1,0 +1,608 @@
+import { useEffect, useMemo, useState } from 'react'
+import {
+  BarChart3,
+  BookOpen,
+  CheckCircle2,
+  Gamepad2,
+  Minimize2,
+  Maximize2,
+  MousePointerClick,
+  Pause,
+  Play,
+  RefreshCw,
+  Settings,
+  Wifi,
+  WifiOff,
+  X,
+  ArrowRightLeft,
+  AlertTriangle,
+} from 'lucide-react'
+import { bridge } from './api/bridge'
+import type { ClientConfig, Phase, ViewState } from './types'
+
+function formatHMS(totalSec: number): string {
+  const s = Math.max(0, Math.floor(totalSec))
+  const h = Math.floor(s / 3600)
+  const m = Math.floor((s % 3600) / 60)
+  const sec = s % 60
+  return [h, m, sec].map((v) => String(v).padStart(2, '0')).join(':')
+}
+
+function formatHM(totalSec: number): string {
+  const s = Math.max(0, Math.floor(totalSec))
+  const h = Math.floor(s / 3600)
+  const m = Math.floor((s % 3600) / 60)
+  if (h > 0) return `${h}h ${m}m`
+  return `${m}m`
+}
+
+export default function App() {
+  const [state, setState] = useState<ViewState | null>(null)
+  const [nowMs, setNowMs] = useState(() => Date.now())
+  const [phase, setPhase] = useState<Phase>('STUDY')
+  const [titleInput, setTitleInput] = useState('')
+  const [compact, setCompact] = useState(false)
+  const [showSettings, setShowSettings] = useState(false)
+  const [draftConfig, setDraftConfig] = useState<ClientConfig | null>(null)
+  const [busy, setBusy] = useState(false)
+
+  useEffect(() => {
+    let mounted = true
+    bridge.getViewState().then((vs) => {
+      if (!mounted) return
+      setState(vs)
+      setPhase(vs.offline_study_only ? 'STUDY' : vs.config.default_phase || 'STUDY')
+    })
+    const unsub = bridge.subscribeState((vs) => {
+      if (!mounted) return
+      setState(vs)
+      if (vs.offline_study_only) {
+        setPhase('STUDY')
+      }
+    })
+    const tick = window.setInterval(() => setNowMs(Date.now()), 1000)
+    return () => {
+      mounted = false
+      unsub()
+      window.clearInterval(tick)
+    }
+  }, [])
+
+  const liveTimers = useMemo(() => {
+    const ev = state?.active_event
+    const seg = state?.active_segment
+    if (!ev) return { gameSec: 0, studySec: 0, segElapsed: 0 }
+    let segElapsed = 0
+    if (seg && !seg.end_at) {
+      segElapsed = Math.max(0, Math.floor((nowMs - new Date(seg.start_at).getTime()) / 1000))
+    }
+    const gameSec = ev.total_game_sec + (seg && seg.phase === 'GAME' ? segElapsed : 0)
+    const studySec = ev.total_study_sec + (seg && seg.phase === 'STUDY' ? segElapsed : 0)
+    return { gameSec, studySec, segElapsed }
+  }, [state, nowMs])
+
+  if (!state) {
+    return (
+      <div className="h-full w-full flex items-center justify-center bg-slate-950/90 rounded-2xl border border-slate-800 text-xs text-slate-400">
+        正在连接 Time-Friend...
+      </div>
+    )
+  }
+
+  const activeEvent = state.active_event
+  const activeSeg = state.active_segment
+  const isOffline = state.offline_study_only
+  const successCount = (state.today_events || []).filter((e) => e.status === 'SUCCESS').length
+  const failedCount = (state.today_events || []).filter((e) => e.status === 'FAILED').length
+
+  const remainingStudyNeeded = Math.max(0, liveTimers.gameSec - liveTimers.studySec)
+  const isCompliantNow = liveTimers.studySec >= liveTimers.gameSec && (liveTimers.studySec > 0 || liveTimers.gameSec > 0)
+
+  const activeOwnerName =
+    state.devices?.find((d) => d.id === state.active_device_id)?.name || state.active_device_id
+
+  async function handleStartNew() {
+    if (busy) return
+    const targetPhase: Phase = isOffline ? 'STUDY' : phase
+    const trimmed = titleInput.trim() || (targetPhase === 'GAME' ? '游戏时间' : '专注学习')
+    setBusy(true)
+    try {
+      await bridge.startEvent(
+        targetPhase,
+        targetPhase === 'GAME' ? trimmed : '',
+        targetPhase === 'STUDY' ? trimmed : '',
+      )
+      setTitleInput('')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function handleRelay(targetPhase: Phase) {
+    if (busy || !activeEvent) return
+    const finalPhase: Phase = isOffline ? 'STUDY' : targetPhase
+    const trimmed = titleInput.trim()
+    setBusy(true)
+    try {
+      await bridge.relayEvent(
+        activeEvent.id,
+        finalPhase,
+        finalPhase === 'GAME' ? trimmed : '',
+        finalPhase === 'STUDY' ? trimmed : '',
+      )
+      setTitleInput('')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function handlePause() {
+    if (busy) return
+    setBusy(true)
+    try {
+      await bridge.pauseEvent()
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function handleFinish() {
+    if (busy) return
+    setBusy(true)
+    try {
+      await bridge.finishEvent()
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function handleSaveSettings() {
+    if (!draftConfig) return
+    setBusy(true)
+    try {
+      await bridge.updateConfig(draftConfig)
+      setShowSettings(false)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const recentChips = (isOffline || phase === 'STUDY' ? state.recent_studies : state.recent_games) || []
+
+  // Compact capsule view for gaming/focus minimal footprint
+  if (compact) {
+    const runningPhase = activeSeg?.phase
+    return (
+      <div className="wails-drag h-14 px-3 flex items-center justify-between gap-2 bg-slate-950/90 backdrop-blur-xl rounded-2xl border border-slate-700/80 shadow-2xl">
+        <div className="flex items-center gap-2 min-w-0">
+          {runningPhase === 'GAME' ? (
+            <Gamepad2 className="w-4 h-4 text-violet-400 shrink-0" />
+          ) : runningPhase === 'STUDY' ? (
+            <BookOpen className="w-4 h-4 text-emerald-400 shrink-0" />
+          ) : (
+            <span className="w-2.5 h-2.5 rounded-full bg-slate-500 shrink-0" />
+          )}
+          <div className="flex flex-col leading-tight truncate">
+            <span className="font-mono text-sm font-bold tracking-tight tabular-nums text-white">
+              {activeEvent
+                ? formatHMS(runningPhase === 'GAME' ? liveTimers.gameSec : liveTimers.studySec)
+                : '待机中'}
+            </span>
+            <span className="text-[10px] text-slate-400 truncate">
+              {activeEvent
+                ? remainingStudyNeeded > 0
+                  ? `还需学 ${formatHMS(remainingStudyNeeded)}`
+                  : '当前事件已达标 ✅'
+                : isOffline
+                  ? '外出纯学习模式'
+                  : '等待开始事件'}
+            </span>
+          </div>
+        </div>
+        <button
+          onClick={() => setCompact(false)}
+          className="wails-nodrag p-1.5 rounded-lg hover:bg-slate-800 text-slate-300"
+          title="展开挂件"
+        >
+          <Maximize2 className="w-3.5 h-3.5" />
+        </button>
+      </div>
+    )
+  }
+
+  return (
+    <div className="h-full w-full flex flex-col bg-slate-950/92 backdrop-blur-xl rounded-2xl border border-slate-800/90 shadow-2xl overflow-hidden text-slate-100">
+      {/* Top Drag Header */}
+      <div className="wails-drag px-3.5 py-2.5 flex items-center justify-between border-b border-slate-800/80 bg-slate-900/60">
+        <div className="flex items-center gap-2">
+          {state.connected ? (
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+              <Wifi className="w-3 h-3" /> 在线互斥
+            </span>
+          ) : (
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-amber-500/15 text-amber-300 border border-amber-500/30">
+              <WifiOff className="w-3 h-3" /> 外出纯学习
+            </span>
+          )}
+          <span className="text-[11px] text-slate-400 font-mono">{state.today_date}</span>
+        </div>
+
+        <div className="wails-nodrag flex items-center gap-1">
+          <button
+            onClick={() => bridge.setClickThrough(!state.click_through)}
+            className={`p-1.5 rounded-lg transition ${
+              state.click_through
+                ? 'bg-violet-500/25 text-violet-300'
+                : 'hover:bg-slate-800 text-slate-400'
+            }`}
+            title="切换鼠标穿透（游戏防误触，可从托盘关闭）"
+          >
+            <MousePointerClick className="w-3.5 h-3.5" />
+          </button>
+          <button
+            onClick={() => bridge.openDashboard()}
+            className="p-1.5 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-slate-200"
+            title="打开 Web 每日统计看板"
+          >
+            <BarChart3 className="w-3.5 h-3.5" />
+          </button>
+          <button
+            onClick={() => {
+              setDraftConfig({ ...state.config })
+              setShowSettings((v) => !v)
+            }}
+            className={`p-1.5 rounded-lg transition ${
+              showSettings ? 'bg-slate-800 text-white' : 'hover:bg-slate-800 text-slate-400'
+            }`}
+            title="设置"
+          >
+            <Settings className="w-3.5 h-3.5" />
+          </button>
+          <button
+            onClick={() => setCompact(true)}
+            className="p-1.5 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-slate-200"
+            title="折叠为迷你胶囊"
+          >
+            <Minimize2 className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      </div>
+
+      {/* Notice Banner */}
+      {state.notice && (
+        <div className="px-3 py-1.5 bg-sky-500/15 border-b border-sky-500/25 text-[11px] text-sky-200 flex items-center justify-between gap-2">
+          <span className="truncate">{state.notice}</span>
+          <button onClick={() => bridge.clearNotice()} className="text-sky-300 hover:text-white shrink-0">
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
+
+      {/* Main Content */}
+      {showSettings && draftConfig ? (
+        <div className="flex-1 overflow-y-auto p-3.5 space-y-3 text-xs">
+          <div className="font-semibold text-slate-200">客户端设置</div>
+          <label className="block space-y-1">
+            <span className="text-slate-400">本机名称</span>
+            <input
+              className="w-full px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-slate-100 focus:outline-none focus:border-sky-500"
+              value={draftConfig.device_name}
+              onChange={(e) => setDraftConfig({ ...draftConfig, device_name: e.target.value })}
+            />
+          </label>
+          <label className="block space-y-1">
+            <span className="text-slate-400">Ubuntu 服务器地址</span>
+            <input
+              className="w-full px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-slate-100 font-mono text-[11px] focus:outline-none focus:border-sky-500"
+              value={draftConfig.server_url}
+              onChange={(e) => setDraftConfig({ ...draftConfig, server_url: e.target.value })}
+              placeholder="http://192.168.1.100:8080"
+            />
+          </label>
+          <label className="block space-y-1">
+            <span className="text-slate-400">API Token（可选）</span>
+            <input
+              type="password"
+              className="w-full px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-slate-100 font-mono text-[11px] focus:outline-none focus:border-sky-500"
+              value={draftConfig.api_token}
+              onChange={(e) => setDraftConfig({ ...draftConfig, api_token: e.target.value })}
+            />
+          </label>
+          <div className="flex items-center justify-between pt-1">
+            <span className="text-slate-400">默认事件类型</span>
+            <div className="flex gap-1">
+              {(['STUDY', 'GAME'] as Phase[]).map((p) => (
+                <button
+                  key={p}
+                  onClick={() => setDraftConfig({ ...draftConfig, default_phase: p })}
+                  className={`px-2.5 py-1 rounded-md text-[11px] font-medium ${
+                    draftConfig.default_phase === p
+                      ? p === 'STUDY'
+                        ? 'bg-emerald-600 text-white'
+                        : 'bg-violet-600 text-white'
+                      : 'bg-slate-800 text-slate-400'
+                  }`}
+                >
+                  {p === 'STUDY' ? '学习' : '游戏'}
+                </button>
+              ))}
+            </div>
+          </div>
+          <label className="flex items-center justify-between">
+            <span className="text-slate-400">开机自动启动</span>
+            <input
+              type="checkbox"
+              checked={draftConfig.auto_start}
+              onChange={(e) => setDraftConfig({ ...draftConfig, auto_start: e.target.checked })}
+              className="accent-emerald-500 w-4 h-4"
+            />
+          </label>
+          <div className="p-2 rounded-lg bg-slate-900/80 border border-slate-800 text-[11px] text-slate-400 space-y-0.5">
+            <div>
+              作息分界点：{String(draftConfig.cutoff_hour).padStart(2, '0')}:
+              {String(draftConfig.cutoff_minute).padStart(2, '0')}（严格一刀切，可在 Web 看板修改）
+            </div>
+            <div>防挂机自动暂停：{draftConfig.idle_timeout_minutes} 分钟无键鼠手柄且无音视频</div>
+          </div>
+          <div className="flex gap-2 pt-1">
+            <button
+              onClick={handleSaveSettings}
+              disabled={busy}
+              className="flex-1 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-medium"
+            >
+              保存设置
+            </button>
+            <button
+              onClick={() => setShowSettings(false)}
+              className="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300"
+            >
+              取消
+            </button>
+          </div>
+        </div>
+      ) : !activeEvent ? (
+        /* STATE 1: STANDBY (Waits for manual input/selection to start) */
+        <div className="flex-1 p-3.5 flex flex-col justify-between gap-3 overflow-y-auto">
+          <div className="space-y-3">
+            {/* Phase Selector */}
+            <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-slate-900 border border-slate-800">
+              <button
+                onClick={() => setPhase('STUDY')}
+                className={`py-2 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition ${
+                  phase === 'STUDY' || isOffline
+                    ? 'bg-emerald-600 text-white shadow'
+                    : 'text-slate-400 hover:text-slate-200'
+                }`}
+              >
+                <BookOpen className="w-3.5 h-3.5" /> 学习
+              </button>
+              <button
+                onClick={() => !isOffline && setPhase('GAME')}
+                disabled={isOffline}
+                className={`py-2 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition ${
+                  !isOffline && phase === 'GAME'
+                    ? 'bg-violet-600 text-white shadow'
+                    : isOffline
+                      ? 'text-slate-600 cursor-not-allowed'
+                      : 'text-slate-400 hover:text-slate-200'
+                }`}
+                title={isOffline ? '外出离线模式仅记录学习时长' : '开始游戏计时'}
+              >
+                <Gamepad2 className="w-3.5 h-3.5" /> 游戏
+              </button>
+            </div>
+
+            {/* Event Title Input */}
+            <div className="space-y-1.5">
+              <input
+                type="text"
+                value={titleInput}
+                onChange={(e) => setTitleInput(e.target.value)}
+                onKeyDown={(e) => e.key === 'Enter' && handleStartNew()}
+                placeholder={
+                  isOffline || phase === 'STUDY'
+                    ? '输入学习事件（如 Go 并发、算法题）...'
+                    : '输入游戏名称（如 CS2、黑神话）...'
+                }
+                className="w-full px-3 py-2.5 rounded-xl bg-slate-900 border border-slate-700/90 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-sky-500"
+              />
+              {recentChips.length > 0 && (
+                <div className="flex flex-wrap gap-1.5 pt-0.5">
+                  {recentChips.slice(0, 6).map((t) => (
+                    <button
+                      key={t}
+                      onClick={() => setTitleInput(t)}
+                      className="px-2 py-0.5 rounded-md text-[11px] bg-slate-800/90 hover:bg-slate-700 text-slate-300 border border-slate-700/60 transition"
+                    >
+                      {t}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+
+          <button
+            onClick={handleStartNew}
+            disabled={busy}
+            className={`w-full py-3 rounded-xl font-semibold text-sm flex items-center justify-center gap-2 transition shadow-lg ${
+              isOffline || phase === 'STUDY'
+                ? 'bg-emerald-600 hover:bg-emerald-500 text-white'
+                : 'bg-violet-600 hover:bg-violet-500 text-white'
+            }`}
+          >
+            <Play className="w-4 h-4 fill-current" />
+            {isOffline ? '开始离线学习（记为成功）' : phase === 'STUDY' ? '开始学习计时' : '开始游戏计时'}
+          </button>
+        </div>
+      ) : (
+        /* STATE 2: ACTIVE OR PAUSED_RELAY EVENT */
+        <div className="flex-1 p-3.5 flex flex-col justify-between gap-2.5 overflow-y-auto">
+          {/* Active Event Header & Dual Counters */}
+          <div className="space-y-2">
+            <div className="flex items-center justify-between text-xs">
+              <span className="font-medium text-slate-300 truncate">
+                {activeEvent.game_title && `🎮 ${activeEvent.game_title}`}
+                {activeEvent.game_title && activeEvent.study_title && '  ⇄  '}
+                {activeEvent.study_title && `📖 ${activeEvent.study_title}`}
+              </span>
+              {isCompliantNow ? (
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/20 text-emerald-300 shrink-0">
+                  已达标 ✅
+                </span>
+              ) : (
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-rose-500/20 text-rose-300 shrink-0">
+                  差 {formatHMS(remainingStudyNeeded)}
+                </span>
+              )}
+            </div>
+
+            {/* Side-by-side Game & Study Clocks */}
+            <div className="grid grid-cols-2 gap-2">
+              <div
+                className={`p-2.5 rounded-xl border ${
+                  activeSeg?.phase === 'GAME'
+                    ? 'bg-violet-500/15 border-violet-500/50'
+                    : 'bg-slate-900/80 border-slate-800'
+                }`}
+              >
+                <div className="text-[10px] text-violet-300 flex items-center gap-1">
+                  <Gamepad2 className="w-3 h-3" /> 游戏时长
+                </div>
+                <div className="font-mono text-lg font-bold tabular-nums text-white mt-0.5">
+                  {formatHMS(liveTimers.gameSec)}
+                </div>
+              </div>
+              <div
+                className={`p-2.5 rounded-xl border ${
+                  activeSeg?.phase === 'STUDY'
+                    ? 'bg-emerald-500/15 border-emerald-500/50'
+                    : 'bg-slate-900/80 border-slate-800'
+                }`}
+              >
+                <div className="text-[10px] text-emerald-300 flex items-center gap-1">
+                  <BookOpen className="w-3 h-3" /> 学习时长
+                </div>
+                <div className="font-mono text-lg font-bold tabular-nums text-white mt-0.5">
+                  {formatHMS(liveTimers.studySec)}
+                </div>
+              </div>
+            </div>
+
+            {/* Ownership Indicator */}
+            {activeSeg && !state.is_owned_by_me && (
+              <div className="px-2.5 py-1.5 rounded-lg bg-amber-500/15 border border-amber-500/30 text-[11px] text-amber-200 flex items-center gap-1.5">
+                <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                <span>
+                  当前正由「{activeOwnerName}」计时，点击下方按钮可手动接管互斥锁
+                </span>
+              </div>
+            )}
+
+            {/* Optional title input when relaying to the other phase */}
+            {(!activeSeg || !state.is_owned_by_me || !activeEvent.study_title || !activeEvent.game_title) && (
+              <input
+                type="text"
+                value={titleInput}
+                onChange={(e) => setTitleInput(e.target.value)}
+                placeholder="接力/切换时可补充学习或游戏名称..."
+                className="w-full px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700/80 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-sky-500"
+              />
+            )}
+          </div>
+
+          {/* Action Buttons */}
+          <div className="space-y-1.5">
+            {state.is_owned_by_me && activeSeg ? (
+              <div className="grid grid-cols-2 gap-1.5">
+                <button
+                  onClick={handlePause}
+                  disabled={busy}
+                  className="py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-100 text-xs font-medium flex items-center justify-center gap-1.5"
+                >
+                  <Pause className="w-3.5 h-3.5" /> 暂停 / 待接力
+                </button>
+                {!isOffline ? (
+                  <button
+                    onClick={() => handleRelay(activeSeg.phase === 'GAME' ? 'STUDY' : 'GAME')}
+                    disabled={busy}
+                    className={`py-2 rounded-xl text-xs font-medium flex items-center justify-center gap-1.5 text-white ${
+                      activeSeg.phase === 'GAME'
+                        ? 'bg-emerald-600 hover:bg-emerald-500'
+                        : 'bg-violet-600 hover:bg-violet-500'
+                    }`}
+                  >
+                    <ArrowRightLeft className="w-3.5 h-3.5" />
+                    {activeSeg.phase === 'GAME' ? '转学习补齐' : '转游戏'}
+                  </button>
+                ) : (
+                  <div className="py-2 rounded-xl bg-slate-900 text-slate-500 text-[11px] flex items-center justify-center">
+                    离线纯学习中
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div className="grid grid-cols-2 gap-1.5">
+                <button
+                  onClick={() => handleRelay('STUDY')}
+                  disabled={busy}
+                  className="py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-medium flex items-center justify-center gap-1.5"
+                >
+                  <BookOpen className="w-3.5 h-3.5" />
+                  {activeSeg ? '接管并学习' : '继续 / 接力学习'}
+                </button>
+                <button
+                  onClick={() => !isOffline && handleRelay('GAME')}
+                  disabled={busy || isOffline}
+                  className={`py-2 rounded-xl text-xs font-medium flex items-center justify-center gap-1.5 ${
+                    isOffline
+                      ? 'bg-slate-900 text-slate-600 cursor-not-allowed'
+                      : 'bg-violet-600 hover:bg-violet-500 text-white'
+                  }`}
+                >
+                  <Gamepad2 className="w-3.5 h-3.5" />
+                  {activeSeg ? '接管并游戏' : '继续 / 接力游戏'}
+                </button>
+              </div>
+            )}
+
+            <button
+              onClick={handleFinish}
+              disabled={busy}
+              className={`w-full py-2 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 border transition ${
+                isCompliantNow
+                  ? 'bg-emerald-500/15 hover:bg-emerald-500/25 border-emerald-500/40 text-emerald-300'
+                  : 'bg-rose-500/15 hover:bg-rose-500/25 border-rose-500/40 text-rose-300'
+              }`}
+            >
+              <CheckCircle2 className="w-3.5 h-3.5" />
+              {isCompliantNow ? '完结事件（记为成功 ✅）' : '完结事件（未达标将记为失败 ❌）'}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Bottom Status Bar: Background Active Time + Today Event Score */}
+      <div className="px-3.5 py-2 border-t border-slate-800/80 bg-slate-900/70 flex items-center justify-between text-[11px] text-slate-400">
+        <div className="flex items-center gap-2">
+          <span title="本机后台静默记录的开机活跃总时长">
+            🖥️ 本机活跃 <strong className="text-slate-200 font-mono">{formatHM(state.today_bg_active_sec)}</strong>
+          </span>
+        </div>
+        <div className="flex items-center gap-2">
+          <span className="text-emerald-400 font-mono">✅ {successCount}</span>
+          <span className="text-rose-400 font-mono">❌ {failedCount}</span>
+          {state.pending_sync_count > 0 && (
+            <button
+              onClick={() => bridge.forceSyncNow()}
+              className="inline-flex items-center gap-0.5 text-amber-300 hover:text-amber-200"
+              title="待同步的离线记录，回家联网自动上传"
+            >
+              <RefreshCw className="w-3 h-3" /> {state.pending_sync_count}
+            </button>
+          )}
+        </div>
+      </div>
+    </div>
+  )
+}

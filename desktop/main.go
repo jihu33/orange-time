@@ -1,0 +1,157 @@
+package main
+
+import (
+	"context"
+	"embed"
+	"fmt"
+	"log"
+	"runtime"
+	"time"
+
+	"github.com/wailsapp/wails/v3/pkg/application"
+
+	"time-friend/desktop/internal/appservice"
+	"time-friend/desktop/internal/engine"
+	"time-friend/desktop/internal/localstore"
+	"time-friend/desktop/internal/osprobe"
+)
+
+//go:embed all:frontend/dist
+var assets embed.FS
+
+func main() {
+	store, err := localstore.OpenDefault()
+	if err != nil {
+		log.Fatalf("failed to open local store: %v", err)
+	}
+	defer store.Close()
+
+	probe := osprobe.New()
+	eng, err := engine.New(store, probe)
+	if err != nil {
+		log.Fatalf("failed to initialize engine: %v", err)
+	}
+
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+
+	var mainWin *application.WebviewWindow
+	var app *application.App
+	clickThroughEnabled := false
+
+	toggleClickThrough := func(enabled bool) error {
+		clickThroughEnabled = enabled
+		if mainWin == nil {
+			return nil
+		}
+		if err := probe.SetClickThrough(uintptr(mainWin.NativeWindow()), enabled); err != nil {
+			return err
+		}
+		eng.SetClickThroughState(enabled)
+		return nil
+	}
+
+	openDashboard := func(url string) {
+		if app != nil && url != "" {
+			_ = app.Browser.OpenURL(url)
+		}
+	}
+
+	svc := appservice.New(eng, toggleClickThrough, openDashboard)
+
+	app = application.New(application.Options{
+		Name:        "Time-Friend",
+		Description: "跨设备学习-游戏 1:1 对冲桌面计时器",
+		Services: []application.Service{
+			application.NewService(svc),
+		},
+		Assets: application.AssetOptions{
+			Handler: application.AssetFileServerFS(assets),
+		},
+		Mac: application.MacOptions{
+			ApplicationShouldTerminateAfterLastWindowClosed: false,
+		},
+	})
+
+	mainWin = app.Window.NewWithOptions(application.WebviewWindowOptions{
+		Title:          "Time-Friend",
+		Width:          360,
+		Height:         460,
+		MinWidth:       260,
+		MinHeight:      90,
+		AlwaysOnTop:    true,
+		Frameless:      true,
+		BackgroundType: application.BackgroundTypeTransparent,
+		URL:            "/",
+		Mac: application.MacWindow{
+			Backdrop:     application.MacBackdropTranslucent,
+			CornerRadius: 16,
+		},
+		Windows: application.WindowsWindow{
+			BackdropType: application.Acrylic,
+		},
+	})
+
+	// Native System Tray (Windows notification area & macOS Menu Bar)
+	tray := app.SystemTray.New()
+	tray.SetTooltip("Time-Friend 桌面计时器")
+	if runtime.GOOS == "darwin" {
+		tray.SetLabel("TF 待机")
+	}
+
+	trayMenu := app.NewMenu()
+	trayMenu.Add("显示 / 隐藏桌面挂件").OnClick(func(c *application.Context) {
+		if mainWin.IsVisible() {
+			mainWin.Hide()
+		} else {
+			mainWin.Show()
+			mainWin.Focus()
+		}
+	})
+	trayMenu.Add("切换鼠标穿透（游戏防误触）").OnClick(func(c *application.Context) {
+		_ = toggleClickThrough(!clickThroughEnabled)
+	})
+	trayMenu.Add("打开每日统计看板 (Web)").OnClick(func(c *application.Context) {
+		openDashboard(eng.ViewState().Config.ServerURL)
+	})
+	trayMenu.AddSeparator()
+	trayMenu.Add("退出 Time-Friend").OnClick(func(c *application.Context) {
+		cancel()
+		app.Quit()
+	})
+	tray.SetMenu(trayMenu)
+
+	// Push live state updates to React frontend & macOS Menu Bar
+	eng.SetOnChange(func(vs engine.ViewState) {
+		app.Event.Emit("timefriend:state", vs)
+		if runtime.GOOS == "darwin" {
+			tray.SetLabel(formatTrayLabel(vs))
+		}
+	})
+
+	eng.Start(ctx)
+
+	if err := app.Run(); err != nil {
+		log.Fatal(err)
+	}
+}
+
+func formatTrayLabel(vs engine.ViewState) string {
+	if vs.ActiveEvent == nil || vs.ActiveSegment == nil {
+		if vs.OfflineStudyOnly {
+			return "TF 离线"
+		}
+		return "TF 待机"
+	}
+	elapsed := time.Since(vs.ActiveSegment.StartAt)
+	if elapsed < 0 {
+		elapsed = 0
+	}
+	total := int64(elapsed.Seconds())
+	if vs.ActiveSegment.Phase == "GAME" {
+		total += vs.ActiveEvent.TotalGameSec
+		return fmt.Sprintf("🎮 %02d:%02d", total/60, total%60)
+	}
+	total += vs.ActiveEvent.TotalStudySec
+	return fmt.Sprintf("📖 %02d:%02d", total/60, total%60)
+}

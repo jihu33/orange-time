@@ -1,0 +1,71 @@
+package appservice
+
+import (
+	"time-friend/desktop/internal/engine"
+	"time-friend/desktop/internal/localstore"
+	"time-friend/shared/model"
+	"time-friend/shared/protocol"
+)
+
+// TimerService is bound directly to the Wails v3 React frontend.
+type TimerService struct {
+	eng             *engine.Engine
+	setClickThrough func(bool) error
+	openDashboard   func(string)
+}
+
+func New(eng *engine.Engine, setClickThrough func(bool) error, openDashboard func(string)) *TimerService {
+	return &TimerService{
+		eng:             eng,
+		setClickThrough: setClickThrough,
+		openDashboard:   openDashboard,
+	}
+}
+
+func (s *TimerService) GetViewState() engine.ViewState {
+	return s.eng.ViewState()
+}
+
+func (s *TimerService) StartEvent(phase string, gameTitle, studyTitle string) error {
+	return s.eng.StartEvent(model.Phase(phase), gameTitle, studyTitle)
+}
+
+func (s *TimerService) RelayEvent(eventID, phase, gameTitle, studyTitle string) error {
+	return s.eng.RelayEvent(eventID, model.Phase(phase), gameTitle, studyTitle)
+}
+
+func (s *TimerService) PauseEvent() error {
+	return s.eng.PauseEvent(model.StopManualPause, nil)
+}
+
+func (s *TimerService) FinishEvent() error {
+	return s.eng.FinishEvent()
+}
+
+func (s *TimerService) UpdateConfig(cfg localstore.ClientConfig) error {
+	return s.eng.UpdateConfig(cfg)
+}
+
+func (s *TimerService) SetClickThrough(enabled bool) error {
+	if s.setClickThrough != nil {
+		if err := s.setClickThrough(enabled); err != nil {
+			return err
+		}
+	}
+	s.eng.SetClickThroughState(enabled)
+	return nil
+}
+
+func (s *TimerService) ClearNotice() {
+	s.eng.ClearNotice()
+}
+
+func (s *TimerService) ForceSyncNow() (protocol.OfflineSyncResponse, error) {
+	return s.eng.SyncOfflineNow()
+}
+
+func (s *TimerService) OpenDashboard() {
+	if s.openDashboard != nil {
+		s.openDashboard(s.eng.ViewState().Config.ServerURL)
+	}
+}
