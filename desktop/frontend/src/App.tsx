@@ -6,11 +6,13 @@ import {
   Gamepad2,
   Minimize2,
   Maximize2,
+  Moon,
   MousePointerClick,
   Pause,
   Play,
   RefreshCw,
   Settings,
+  Sun,
   Wifi,
   WifiOff,
   X,
@@ -19,6 +21,19 @@ import {
 } from 'lucide-react'
 import { bridge } from './api/bridge'
 import type { ClientConfig, Phase, ViewState } from './types'
+
+type Theme = 'light' | 'dark'
+const THEME_KEY = 'orange-time-theme'
+
+function getInitialTheme(): Theme {
+  try {
+    const saved = localStorage.getItem(THEME_KEY)
+    if (saved === 'dark' || saved === 'light') return saved
+  } catch {
+    // ignore storage errors
+  }
+  return 'light'
+}
 
 function formatHMS(totalSec: number): string {
   const s = Math.max(0, Math.floor(totalSec))
@@ -37,6 +52,7 @@ function formatHM(totalSec: number): string {
 }
 
 export default function App() {
+  const [theme, setTheme] = useState<Theme>(getInitialTheme)
   const [state, setState] = useState<ViewState | null>(null)
   const [nowMs, setNowMs] = useState(() => Date.now())
   const [phase, setPhase] = useState<Phase>('STUDY')
@@ -45,6 +61,15 @@ export default function App() {
   const [showSettings, setShowSettings] = useState(false)
   const [draftConfig, setDraftConfig] = useState<ClientConfig | null>(null)
   const [busy, setBusy] = useState(false)
+
+  useEffect(() => {
+    document.documentElement.classList.toggle('dark', theme === 'dark')
+    try {
+      localStorage.setItem(THEME_KEY, theme)
+    } catch {
+      // ignore
+    }
+  }, [theme])
 
   useEffect(() => {
     let mounted = true
@@ -83,7 +108,7 @@ export default function App() {
 
   if (!state) {
     return (
-      <div className="h-full w-full flex items-center justify-center bg-slate-950/90 rounded-2xl border border-slate-800 text-xs text-slate-400">
+      <div className="h-full w-full flex items-center justify-center bg-[#FFFBF5]/95 dark:bg-slate-950/90 rounded-2xl border border-orange-200/80 dark:border-slate-800 text-xs text-slate-500 dark:text-slate-400">
         正在连接 Orange-Time...
       </div>
     )
@@ -96,7 +121,8 @@ export default function App() {
   const failedCount = (state.today_events || []).filter((e) => e.status === 'FAILED').length
 
   const remainingStudyNeeded = Math.max(0, liveTimers.gameSec - liveTimers.studySec)
-  const isCompliantNow = liveTimers.studySec >= liveTimers.gameSec && (liveTimers.studySec > 0 || liveTimers.gameSec > 0)
+  const isCompliantNow =
+    liveTimers.studySec >= liveTimers.gameSec && (liveTimers.studySec > 0 || liveTimers.gameSec > 0)
 
   const activeOwnerName =
     state.devices?.find((d) => d.id === state.active_device_id)?.name || state.active_device_id
@@ -173,22 +199,22 @@ export default function App() {
   if (compact) {
     const runningPhase = activeSeg?.phase
     return (
-      <div className="wails-drag h-14 px-3 flex items-center justify-between gap-2 bg-slate-950/90 backdrop-blur-xl rounded-2xl border border-slate-700/80 shadow-2xl">
+      <div className="wails-drag h-14 px-3 flex items-center justify-between gap-2 bg-[#FFFBF5]/95 dark:bg-slate-950/90 backdrop-blur-xl rounded-2xl border border-orange-200/90 dark:border-slate-700/80 shadow-xl">
         <div className="flex items-center gap-2 min-w-0">
           {runningPhase === 'GAME' ? (
-            <Gamepad2 className="w-4 h-4 text-violet-400 shrink-0" />
+            <Gamepad2 className="w-4 h-4 text-violet-600 dark:text-violet-400 shrink-0" />
           ) : runningPhase === 'STUDY' ? (
-            <BookOpen className="w-4 h-4 text-emerald-400 shrink-0" />
+            <BookOpen className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
           ) : (
-            <span className="w-2.5 h-2.5 rounded-full bg-slate-500 shrink-0" />
+            <span className="w-2.5 h-2.5 rounded-full bg-orange-400 dark:bg-slate-500 shrink-0" />
           )}
           <div className="flex flex-col leading-tight truncate">
-            <span className="font-mono text-sm font-bold tracking-tight tabular-nums text-white">
+            <span className="font-mono text-sm font-bold tracking-tight tabular-nums text-slate-900 dark:text-white">
               {activeEvent
                 ? formatHMS(runningPhase === 'GAME' ? liveTimers.gameSec : liveTimers.studySec)
                 : '待机中'}
             </span>
-            <span className="text-[10px] text-slate-400 truncate">
+            <span className="text-[10px] text-slate-500 dark:text-slate-400 truncate">
               {activeEvent
                 ? remainingStudyNeeded > 0
                   ? `还需学 ${formatHMS(remainingStudyNeeded)}`
@@ -201,7 +227,7 @@ export default function App() {
         </div>
         <button
           onClick={() => setCompact(false)}
-          className="wails-nodrag p-1.5 rounded-lg hover:bg-slate-800 text-slate-300"
+          className="wails-nodrag p-1.5 rounded-lg hover:bg-orange-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300"
           title="展开挂件"
         >
           <Maximize2 className="w-3.5 h-3.5" />
@@ -211,29 +237,36 @@ export default function App() {
   }
 
   return (
-    <div className="h-full w-full flex flex-col bg-slate-950/92 backdrop-blur-xl rounded-2xl border border-slate-800/90 shadow-2xl overflow-hidden text-slate-100">
+    <div className="h-full w-full flex flex-col bg-[#FFFBF5]/95 dark:bg-slate-950/92 backdrop-blur-xl rounded-2xl border border-orange-200/80 dark:border-slate-800/90 shadow-2xl overflow-hidden text-slate-900 dark:text-slate-100">
       {/* Top Drag Header */}
-      <div className="wails-drag px-3.5 py-2.5 flex items-center justify-between border-b border-slate-800/80 bg-slate-900/60">
+      <div className="wails-drag px-3.5 py-2.5 flex items-center justify-between border-b border-orange-200/70 dark:border-slate-800/80 bg-orange-50/70 dark:bg-slate-900/60">
         <div className="flex items-center gap-2">
           {state.connected ? (
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30">
               <Wifi className="w-3 h-3" /> 在线互斥
             </span>
           ) : (
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-amber-500/15 text-amber-300 border border-amber-500/30">
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30">
               <WifiOff className="w-3 h-3" /> 外出纯学习
             </span>
           )}
-          <span className="text-[11px] text-slate-400 font-mono">{state.today_date}</span>
+          <span className="text-[11px] text-slate-500 dark:text-slate-400 font-mono">{state.today_date}</span>
         </div>
 
         <div className="wails-nodrag flex items-center gap-1">
           <button
+            onClick={() => setTheme((t) => (t === 'light' ? 'dark' : 'light'))}
+            className="p-1.5 rounded-lg hover:bg-orange-100/90 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-400 hover:text-orange-600 dark:hover:text-amber-300 transition"
+            title={theme === 'light' ? '切换到暗色模式' : '切换到明亮模式'}
+          >
+            {theme === 'light' ? <Moon className="w-3.5 h-3.5" /> : <Sun className="w-3.5 h-3.5" />}
+          </button>
+          <button
             onClick={() => bridge.setClickThrough(!state.click_through)}
             className={`p-1.5 rounded-lg transition ${
               state.click_through
-                ? 'bg-violet-500/25 text-violet-300'
-                : 'hover:bg-slate-800 text-slate-400'
+                ? 'bg-violet-500/20 text-violet-700 dark:text-violet-300'
+                : 'hover:bg-orange-100/90 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-400'
             }`}
             title="切换鼠标穿透（游戏防误触，可从托盘关闭）"
           >
@@ -241,7 +274,7 @@ export default function App() {
           </button>
           <button
             onClick={() => bridge.openDashboard()}
-            className="p-1.5 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-slate-200"
+            className="p-1.5 rounded-lg hover:bg-orange-100/90 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200"
             title="打开 Web 每日统计看板"
           >
             <BarChart3 className="w-3.5 h-3.5" />
@@ -252,7 +285,9 @@ export default function App() {
               setShowSettings((v) => !v)
             }}
             className={`p-1.5 rounded-lg transition ${
-              showSettings ? 'bg-slate-800 text-white' : 'hover:bg-slate-800 text-slate-400'
+              showSettings
+                ? 'bg-orange-200/80 dark:bg-slate-800 text-slate-900 dark:text-white'
+                : 'hover:bg-orange-100/90 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-400'
             }`}
             title="设置"
           >
@@ -260,7 +295,7 @@ export default function App() {
           </button>
           <button
             onClick={() => setCompact(true)}
-            className="p-1.5 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-slate-200"
+            className="p-1.5 rounded-lg hover:bg-orange-100/90 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200"
             title="折叠为迷你胶囊"
           >
             <Minimize2 className="w-3.5 h-3.5" />
@@ -270,9 +305,12 @@ export default function App() {
 
       {/* Notice Banner */}
       {state.notice && (
-        <div className="px-3 py-1.5 bg-sky-500/15 border-b border-sky-500/25 text-[11px] text-sky-200 flex items-center justify-between gap-2">
+        <div className="px-3 py-1.5 bg-orange-100/90 dark:bg-sky-500/15 border-b border-orange-200 dark:border-sky-500/25 text-[11px] text-orange-900 dark:text-sky-200 flex items-center justify-between gap-2">
           <span className="truncate">{state.notice}</span>
-          <button onClick={() => bridge.clearNotice()} className="text-sky-300 hover:text-white shrink-0">
+          <button
+            onClick={() => bridge.clearNotice()}
+            className="text-orange-700 dark:text-sky-300 hover:text-slate-900 dark:hover:text-white shrink-0"
+          >
             <X className="w-3.5 h-3.5" />
           </button>
         </div>
@@ -281,35 +319,35 @@ export default function App() {
       {/* Main Content */}
       {showSettings && draftConfig ? (
         <div className="flex-1 overflow-y-auto p-3.5 space-y-3 text-xs">
-          <div className="font-semibold text-slate-200">客户端设置</div>
+          <div className="font-semibold text-slate-800 dark:text-slate-200">客户端设置</div>
           <label className="block space-y-1">
-            <span className="text-slate-400">本机名称</span>
+            <span className="text-slate-500 dark:text-slate-400">本机名称</span>
             <input
-              className="w-full px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-slate-100 focus:outline-none focus:border-sky-500"
+              className="w-full px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-orange-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 focus:outline-none focus:border-orange-500 dark:focus:border-sky-500"
               value={draftConfig.device_name}
               onChange={(e) => setDraftConfig({ ...draftConfig, device_name: e.target.value })}
             />
           </label>
           <label className="block space-y-1">
-            <span className="text-slate-400">Ubuntu 服务器地址</span>
+            <span className="text-slate-500 dark:text-slate-400">Ubuntu 服务器地址</span>
             <input
-              className="w-full px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-slate-100 font-mono text-[11px] focus:outline-none focus:border-sky-500"
+              className="w-full px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-orange-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 font-mono text-[11px] focus:outline-none focus:border-orange-500 dark:focus:border-sky-500"
               value={draftConfig.server_url}
               onChange={(e) => setDraftConfig({ ...draftConfig, server_url: e.target.value })}
               placeholder="http://192.168.1.100:8080"
             />
           </label>
           <label className="block space-y-1">
-            <span className="text-slate-400">API Token（可选）</span>
+            <span className="text-slate-500 dark:text-slate-400">API Token（可选）</span>
             <input
               type="password"
-              className="w-full px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-slate-100 font-mono text-[11px] focus:outline-none focus:border-sky-500"
+              className="w-full px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-orange-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 font-mono text-[11px] focus:outline-none focus:border-orange-500 dark:focus:border-sky-500"
               value={draftConfig.api_token}
               onChange={(e) => setDraftConfig({ ...draftConfig, api_token: e.target.value })}
             />
           </label>
           <div className="flex items-center justify-between pt-1">
-            <span className="text-slate-400">默认事件类型</span>
+            <span className="text-slate-500 dark:text-slate-400">默认事件类型</span>
             <div className="flex gap-1">
               {(['STUDY', 'GAME'] as Phase[]).map((p) => (
                 <button
@@ -320,7 +358,7 @@ export default function App() {
                       ? p === 'STUDY'
                         ? 'bg-emerald-600 text-white'
                         : 'bg-violet-600 text-white'
-                      : 'bg-slate-800 text-slate-400'
+                      : 'bg-orange-100/80 dark:bg-slate-800 text-slate-600 dark:text-slate-400'
                   }`}
                 >
                   {p === 'STUDY' ? '学习' : '游戏'}
@@ -329,15 +367,15 @@ export default function App() {
             </div>
           </div>
           <label className="flex items-center justify-between">
-            <span className="text-slate-400">开机自动启动</span>
+            <span className="text-slate-500 dark:text-slate-400">开机自动启动</span>
             <input
               type="checkbox"
               checked={draftConfig.auto_start}
               onChange={(e) => setDraftConfig({ ...draftConfig, auto_start: e.target.checked })}
-              className="accent-emerald-500 w-4 h-4"
+              className="accent-orange-500 w-4 h-4"
             />
           </label>
-          <div className="p-2 rounded-lg bg-slate-900/80 border border-slate-800 text-[11px] text-slate-400 space-y-0.5">
+          <div className="p-2 rounded-lg bg-orange-50/90 dark:bg-slate-900/80 border border-orange-200/70 dark:border-slate-800 text-[11px] text-slate-600 dark:text-slate-400 space-y-0.5">
             <div>
               作息分界点：{String(draftConfig.cutoff_hour).padStart(2, '0')}:
               {String(draftConfig.cutoff_minute).padStart(2, '0')}（严格一刀切，可在 Web 看板修改）
@@ -348,30 +386,29 @@ export default function App() {
             <button
               onClick={handleSaveSettings}
               disabled={busy}
-              className="flex-1 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-medium"
+              className="flex-1 py-2 rounded-xl bg-orange-500 hover:bg-orange-600 dark:bg-sky-600 dark:hover:bg-sky-500 text-white font-medium"
             >
               保存设置
             </button>
             <button
               onClick={() => setShowSettings(false)}
-              className="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300"
+              className="px-3 py-2 rounded-xl bg-orange-100 hover:bg-orange-200/80 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300"
             >
               取消
             </button>
           </div>
         </div>
       ) : !activeEvent ? (
-        /* STATE 1: STANDBY (Waits for manual input/selection to start) */
+        /* STATE 1: STANDBY */
         <div className="flex-1 p-3.5 flex flex-col justify-between gap-3 overflow-y-auto">
           <div className="space-y-3">
-            {/* Phase Selector */}
-            <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-slate-900 border border-slate-800">
+            <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-orange-100/70 dark:bg-slate-900 border border-orange-200/80 dark:border-slate-800">
               <button
                 onClick={() => setPhase('STUDY')}
                 className={`py-2 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition ${
                   phase === 'STUDY' || isOffline
                     ? 'bg-emerald-600 text-white shadow'
-                    : 'text-slate-400 hover:text-slate-200'
+                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
                 }`}
               >
                 <BookOpen className="w-3.5 h-3.5" /> 学习
@@ -383,8 +420,8 @@ export default function App() {
                   !isOffline && phase === 'GAME'
                     ? 'bg-violet-600 text-white shadow'
                     : isOffline
-                      ? 'text-slate-600 cursor-not-allowed'
-                      : 'text-slate-400 hover:text-slate-200'
+                      ? 'text-slate-400 dark:text-slate-600 cursor-not-allowed'
+                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
                 }`}
                 title={isOffline ? '外出离线模式仅记录学习时长' : '开始游戏计时'}
               >
@@ -392,7 +429,6 @@ export default function App() {
               </button>
             </div>
 
-            {/* Event Title Input */}
             <div className="space-y-1.5">
               <input
                 type="text"
@@ -404,7 +440,7 @@ export default function App() {
                     ? '输入学习事件（如 Go 并发、算法题）...'
                     : '输入游戏名称（如 CS2、黑神话）...'
                 }
-                className="w-full px-3 py-2.5 rounded-xl bg-slate-900 border border-slate-700/90 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-sky-500"
+                className="w-full px-3 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-orange-200 dark:border-slate-700/90 text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-orange-500 dark:focus:border-sky-500"
               />
               {recentChips.length > 0 && (
                 <div className="flex flex-wrap gap-1.5 pt-0.5">
@@ -412,7 +448,7 @@ export default function App() {
                     <button
                       key={t}
                       onClick={() => setTitleInput(t)}
-                      className="px-2 py-0.5 rounded-md text-[11px] bg-slate-800/90 hover:bg-slate-700 text-slate-300 border border-slate-700/60 transition"
+                      className="px-2 py-0.5 rounded-md text-[11px] bg-orange-100/70 hover:bg-orange-200/80 dark:bg-slate-800/90 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 border border-orange-200/70 dark:border-slate-700/60 transition"
                     >
                       {t}
                     </button>
@@ -425,7 +461,7 @@ export default function App() {
           <button
             onClick={handleStartNew}
             disabled={busy}
-            className={`w-full py-3 rounded-xl font-semibold text-sm flex items-center justify-center gap-2 transition shadow-lg ${
+            className={`w-full py-3 rounded-xl font-semibold text-sm flex items-center justify-center gap-2 transition shadow-md ${
               isOffline || phase === 'STUDY'
                 ? 'bg-emerald-600 hover:bg-emerald-500 text-white'
                 : 'bg-violet-600 hover:bg-violet-500 text-white'
@@ -438,87 +474,80 @@ export default function App() {
       ) : (
         /* STATE 2: ACTIVE OR PAUSED_RELAY EVENT */
         <div className="flex-1 p-3.5 flex flex-col justify-between gap-2.5 overflow-y-auto">
-          {/* Active Event Header & Dual Counters */}
           <div className="space-y-2">
             <div className="flex items-center justify-between text-xs">
-              <span className="font-medium text-slate-300 truncate">
+              <span className="font-medium text-slate-700 dark:text-slate-300 truncate">
                 {activeEvent.game_title && `🎮 ${activeEvent.game_title}`}
                 {activeEvent.game_title && activeEvent.study_title && '  ⇄  '}
                 {activeEvent.study_title && `📖 ${activeEvent.study_title}`}
               </span>
               {isCompliantNow ? (
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/20 text-emerald-300 shrink-0">
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 shrink-0">
                   已达标 ✅
                 </span>
               ) : (
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-rose-500/20 text-rose-300 shrink-0">
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-rose-500/15 text-rose-700 dark:text-rose-300 shrink-0">
                   差 {formatHMS(remainingStudyNeeded)}
                 </span>
               )}
             </div>
 
-            {/* Side-by-side Game & Study Clocks */}
             <div className="grid grid-cols-2 gap-2">
               <div
                 className={`p-2.5 rounded-xl border ${
                   activeSeg?.phase === 'GAME'
-                    ? 'bg-violet-500/15 border-violet-500/50'
-                    : 'bg-slate-900/80 border-slate-800'
+                    ? 'bg-violet-50 dark:bg-violet-500/15 border-violet-300 dark:border-violet-500/50'
+                    : 'bg-white dark:bg-slate-900/80 border-orange-200/70 dark:border-slate-800'
                 }`}
               >
-                <div className="text-[10px] text-violet-300 flex items-center gap-1">
+                <div className="text-[10px] text-violet-700 dark:text-violet-300 flex items-center gap-1">
                   <Gamepad2 className="w-3 h-3" /> 游戏时长
                 </div>
-                <div className="font-mono text-lg font-bold tabular-nums text-white mt-0.5">
+                <div className="font-mono text-lg font-bold tabular-nums text-slate-900 dark:text-white mt-0.5">
                   {formatHMS(liveTimers.gameSec)}
                 </div>
               </div>
               <div
                 className={`p-2.5 rounded-xl border ${
                   activeSeg?.phase === 'STUDY'
-                    ? 'bg-emerald-500/15 border-emerald-500/50'
-                    : 'bg-slate-900/80 border-slate-800'
+                    ? 'bg-emerald-50 dark:bg-emerald-500/15 border-emerald-300 dark:border-emerald-500/50'
+                    : 'bg-white dark:bg-slate-900/80 border-orange-200/70 dark:border-slate-800'
                 }`}
               >
-                <div className="text-[10px] text-emerald-300 flex items-center gap-1">
+                <div className="text-[10px] text-emerald-700 dark:text-emerald-300 flex items-center gap-1">
                   <BookOpen className="w-3 h-3" /> 学习时长
                 </div>
-                <div className="font-mono text-lg font-bold tabular-nums text-white mt-0.5">
+                <div className="font-mono text-lg font-bold tabular-nums text-slate-900 dark:text-white mt-0.5">
                   {formatHMS(liveTimers.studySec)}
                 </div>
               </div>
             </div>
 
-            {/* Ownership Indicator */}
             {activeSeg && !state.is_owned_by_me && (
-              <div className="px-2.5 py-1.5 rounded-lg bg-amber-500/15 border border-amber-500/30 text-[11px] text-amber-200 flex items-center gap-1.5">
+              <div className="px-2.5 py-1.5 rounded-lg bg-amber-50 dark:bg-amber-500/15 border border-amber-300/80 dark:border-amber-500/30 text-[11px] text-amber-800 dark:text-amber-200 flex items-center gap-1.5">
                 <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
-                <span>
-                  当前正由「{activeOwnerName}」计时，点击下方按钮可手动接管互斥锁
-                </span>
+                <span>当前正由「{activeOwnerName}」计时，点击下方按钮可手动接管互斥锁</span>
               </div>
             )}
 
-            {/* Optional title input when relaying to the other phase */}
             {(!activeSeg || !state.is_owned_by_me || !activeEvent.study_title || !activeEvent.game_title) && (
               <input
                 type="text"
                 value={titleInput}
                 onChange={(e) => setTitleInput(e.target.value)}
                 placeholder="接力/切换时可补充学习或游戏名称..."
-                className="w-full px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700/80 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-sky-500"
+                className="w-full px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-orange-200 dark:border-slate-700/80 text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-orange-500 dark:focus:border-sky-500"
               />
             )}
           </div>
 
-          {/* Action Buttons */}
           <div className="space-y-1.5">
             {state.is_owned_by_me && activeSeg ? (
               <div className="grid grid-cols-2 gap-1.5">
                 <button
                   onClick={handlePause}
                   disabled={busy}
-                  className="py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-100 text-xs font-medium flex items-center justify-center gap-1.5"
+                  className="py-2 rounded-xl bg-orange-100 hover:bg-orange-200/80 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 text-xs font-medium flex items-center justify-center gap-1.5"
                 >
                   <Pause className="w-3.5 h-3.5" /> 暂停 / 待接力
                 </button>
@@ -536,7 +565,7 @@ export default function App() {
                     {activeSeg.phase === 'GAME' ? '转学习补齐' : '转游戏'}
                   </button>
                 ) : (
-                  <div className="py-2 rounded-xl bg-slate-900 text-slate-500 text-[11px] flex items-center justify-center">
+                  <div className="py-2 rounded-xl bg-orange-50 dark:bg-slate-900 text-slate-500 text-[11px] flex items-center justify-center">
                     离线纯学习中
                   </div>
                 )}
@@ -556,7 +585,7 @@ export default function App() {
                   disabled={busy || isOffline}
                   className={`py-2 rounded-xl text-xs font-medium flex items-center justify-center gap-1.5 ${
                     isOffline
-                      ? 'bg-slate-900 text-slate-600 cursor-not-allowed'
+                      ? 'bg-orange-50 dark:bg-slate-900 text-slate-400 dark:text-slate-600 cursor-not-allowed'
                       : 'bg-violet-600 hover:bg-violet-500 text-white'
                   }`}
                 >
@@ -571,8 +600,8 @@ export default function App() {
               disabled={busy}
               className={`w-full py-2 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 border transition ${
                 isCompliantNow
-                  ? 'bg-emerald-500/15 hover:bg-emerald-500/25 border-emerald-500/40 text-emerald-300'
-                  : 'bg-rose-500/15 hover:bg-rose-500/25 border-rose-500/40 text-rose-300'
+                  ? 'bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-500/15 dark:hover:bg-emerald-500/25 border-emerald-300 dark:border-emerald-500/40 text-emerald-700 dark:text-emerald-300'
+                  : 'bg-rose-50 hover:bg-rose-100 dark:bg-rose-500/15 dark:hover:bg-rose-500/25 border-rose-300 dark:border-rose-500/40 text-rose-700 dark:text-rose-300'
               }`}
             >
               <CheckCircle2 className="w-3.5 h-3.5" />
@@ -582,20 +611,23 @@ export default function App() {
         </div>
       )}
 
-      {/* Bottom Status Bar: Background Active Time + Today Event Score */}
-      <div className="px-3.5 py-2 border-t border-slate-800/80 bg-slate-900/70 flex items-center justify-between text-[11px] text-slate-400">
+      {/* Bottom Status Bar */}
+      <div className="px-3.5 py-2 border-t border-orange-200/70 dark:border-slate-800/80 bg-orange-50/70 dark:bg-slate-900/70 flex items-center justify-between text-[11px] text-slate-600 dark:text-slate-400">
         <div className="flex items-center gap-2">
           <span title="本机后台静默记录的开机活跃总时长">
-            🖥️ 本机活跃 <strong className="text-slate-200 font-mono">{formatHM(state.today_bg_active_sec)}</strong>
+            🖥️ 本机活跃{' '}
+            <strong className="text-slate-900 dark:text-slate-200 font-mono">
+              {formatHM(state.today_bg_active_sec)}
+            </strong>
           </span>
         </div>
         <div className="flex items-center gap-2">
-          <span className="text-emerald-400 font-mono">✅ {successCount}</span>
-          <span className="text-rose-400 font-mono">❌ {failedCount}</span>
+          <span className="text-emerald-600 dark:text-emerald-400 font-mono">✅ {successCount}</span>
+          <span className="text-rose-600 dark:text-rose-400 font-mono">❌ {failedCount}</span>
           {state.pending_sync_count > 0 && (
             <button
               onClick={() => bridge.forceSyncNow()}
-              className="inline-flex items-center gap-0.5 text-amber-300 hover:text-amber-200"
+              className="inline-flex items-center gap-0.5 text-amber-600 dark:text-amber-300 hover:text-amber-700 dark:hover:text-amber-200"
               title="待同步的离线记录，回家联网自动上传"
             >
               <RefreshCw className="w-3 h-3" /> {state.pending_sync_count}
