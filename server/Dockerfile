@@ -1,11 +1,11 @@
 # Stage 1: Build React + TypeScript + TailwindCSS Web Dashboard
 FROM node:24-alpine AS web-builder
 WORKDIR /src/server/web-dashboard
-RUN corepack enable
+RUN npm install -g pnpm@10
 COPY server/web-dashboard/package.json server/web-dashboard/pnpm-lock.yaml* ./
-RUN pnpm install --frozen-lockfile || pnpm install
+RUN pnpm install --frozen-lockfile
 COPY server/web-dashboard/ ./
-RUN pnpm build
+RUN pnpm run build
 
 # Stage 2: Build pure-Go Ubuntu Server binary (with embedded webdist)
 FROM golang:1.26-alpine AS go-builder
