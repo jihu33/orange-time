@@ -13,9 +13,16 @@ import (
 	"orange-time/shared/model"
 )
 
+type dbtx interface {
+	Exec(query string, args ...any) (sql.Result, error)
+	Query(query string, args ...any) (*sql.Rows, error)
+	QueryRow(query string, args ...any) *sql.Row
+}
+
 type Store struct {
-	db  *sql.DB
-	loc *time.Location
+	rawDB *sql.DB
+	db    dbtx
+	loc   *time.Location
 }
 
 func Open(dbPath string, loc *time.Location) (*Store, error) {
@@ -46,7 +53,7 @@ func Open(dbPath string, loc *time.Location) (*Store, error) {
 		}
 	}
 
-	s := &Store{db: db, loc: loc}
+	s := &Store{rawDB: db, db: db, loc: loc}
 	if err := s.migrate(); err != nil {
 		_ = db.Close()
 		return nil, err
@@ -55,7 +62,39 @@ func Open(dbPath string, loc *time.Location) (*Store, error) {
 }
 
 func (s *Store) Close() error {
-	return s.db.Close()
+	if s.rawDB == nil {
+		return nil
+	}
+	return s.rawDB.Close()
+}
+
+// WithTx executes fn inside a SQLite transaction, rolling back on error or panic.
+func (s *Store) WithTx(fn func(txStore *Store) error) (err error) {
+	if s.rawDB == nil {
+		// Already inside a transaction
+		return fn(s)
+	}
+	tx, err := s.rawDB.Begin()
+	if err != nil {
+		return fmt.Errorf("begin tx: %w", err)
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			_ = tx.Rollback()
+			panic(r)
+		}
+		if err != nil {
+			_ = tx.Rollback()
+		}
+	}()
+	txStore := &Store{db: tx, loc: s.loc}
+	if err = fn(txStore); err != nil {
+		return err
+	}
+	if err = tx.Commit(); err != nil {
+		return fmt.Errorf("commit tx: %w", err)
+	}
+	return nil
 }
 
 func (s *Store) Location() *time.Location {
