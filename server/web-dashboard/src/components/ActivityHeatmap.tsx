@@ -129,7 +129,7 @@ export function ActivityHeatmap({
         </div>
       </div>
 
-      <div className="overflow-x-auto pb-1">
+      <div className="overflow-x-auto px-2 sm:px-4 pb-1 flex justify-center">
         <ActivityCalendar
           data={activities}
           loading={loading && calendar.length === 0}
