@@ -1,0 +1,198 @@
+/*
+ * Orange-Time Shared Design Tokens (TailwindCSS v4)
+ * Single source of truth for Light Mode (default) and Dark Mode across desktop & web.
+ */
+
+:root {
+  --ot-bg-base: #fffbf5;
+  --ot-bg-surface: #ffffff;
+  --ot-bg-subtle: #fff3e6;
+  --ot-bg-hover: #ffe8d1;
+
+  --ot-border: #fed7aa;
+  --ot-border-strong: #fdba74;
+
+  --ot-text-primary: #1c1917;
+  --ot-text-secondary: #57534e;
+  --ot-text-muted: #a8a29e;
+
+  --ot-brand: #f97316;
+  --ot-brand-hover: #ea580c;
+  --ot-brand-fg: #ffffff;
+  --ot-brand-soft: #ffedd5;
+  --ot-brand-border: #fb923c;
+  --ot-brand-text: #c2410c;
+
+  --ot-success-soft: #ecfdf5;
+  --ot-success-border: #6ee7b7;
+  --ot-success-text: #047857;
+
+  --ot-danger-soft: #fff1f2;
+  --ot-danger-border: #fda4af;
+  --ot-danger-text: #be123c;
+
+  --ot-warning-soft: #fffbeb;
+  --ot-warning-border: #fcd34d;
+  --ot-warning-text: #b45309;
+}
+
+.dark {
+  --ot-bg-base: #12100e;
+  --ot-bg-surface: #1c1917;
+  --ot-bg-subtle: #1a1613;
+  --ot-bg-hover: #29231e;
+
+  --ot-border: #2c2520;
+  --ot-border-strong: #443830;
+
+  --ot-text-primary: #f5f5f4;
+  --ot-text-secondary: #a8a29e;
+  --ot-text-muted: #78716c;
+
+  --ot-brand: #ea580c;
+  --ot-brand-hover: #f97316;
+  --ot-brand-fg: #ffffff;
+  --ot-brand-soft: rgba(249, 115, 22, 0.18);
+  --ot-brand-border: rgba(249, 115, 22, 0.45);
+  --ot-brand-text: #fdba74;
+
+  --ot-success-soft: rgba(16, 185, 129, 0.15);
+  --ot-success-border: rgba(16, 185, 129, 0.35);
+  --ot-success-text: #6ee7b7;
+
+  --ot-danger-soft: rgba(244, 63, 94, 0.15);
+  --ot-danger-border: rgba(244, 63, 94, 0.38);
+  --ot-danger-text: #fda4af;
+
+  --ot-warning-soft: rgba(245, 158, 11, 0.15);
+  --ot-warning-border: rgba(245, 158, 11, 0.35);
+  --ot-warning-text: #fcd34d;
+}
+
+@theme inline {
+  --color-base: var(--ot-bg-base);
+  --color-surface: var(--ot-bg-surface);
+  --color-subtle: var(--ot-bg-subtle);
+  --color-hover: var(--ot-bg-hover);
+
+  --color-line: var(--ot-border);
+  --color-line-strong: var(--ot-border-strong);
+
+  --color-ink: var(--ot-text-primary);
+  --color-ink-secondary: var(--ot-text-secondary);
+  --color-ink-muted: var(--ot-text-muted);
+
+  --color-brand: var(--ot-brand);
+  --color-brand-hover: var(--ot-brand-hover);
+  --color-brand-fg: var(--ot-brand-fg);
+  --color-brand-soft: var(--ot-brand-soft);
+  --color-brand-border: var(--ot-brand-border);
+  --color-brand-text: var(--ot-brand-text);
+
+  --color-success-soft: var(--ot-success-soft);
+  --color-success-border: var(--ot-success-border);
+  --color-success-text: var(--ot-success-text);
+
+  --color-danger-soft: var(--ot-danger-soft);
+  --color-danger-border: var(--ot-danger-border);
+  --color-danger-text: var(--ot-danger-text);
+
+  --color-warning-soft: var(--ot-warning-soft);
+  --color-warning-border: var(--ot-warning-border);
+  --color-warning-text: var(--ot-warning-text);
+}
+
+@layer components {
+  .ot-btn-primary {
+    background-color: var(--ot-brand);
+    color: var(--ot-brand-fg);
+    font-weight: 600;
+    transition: background-color 150ms ease, opacity 150ms ease;
+  }
+  .ot-btn-primary:hover:not(:disabled) {
+    background-color: var(--ot-brand-hover);
+  }
+  .ot-btn-primary:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+
+  .ot-btn-secondary {
+    background-color: var(--ot-bg-subtle);
+    color: var(--ot-text-primary);
+    border: 1px solid var(--ot-border);
+    transition: background-color 150ms ease, border-color 150ms ease;
+  }
+  .ot-btn-secondary:hover:not(:disabled) {
+    background-color: var(--ot-bg-hover);
+  }
+
+  .ot-btn-outline {
+    background-color: var(--ot-brand-soft);
+    color: var(--ot-brand-text);
+    border: 1px solid var(--ot-brand-border);
+    font-weight: 500;
+    transition: opacity 150ms ease, background-color 150ms ease;
+  }
+  .ot-btn-outline:hover:not(:disabled) {
+    opacity: 0.9;
+  }
+
+  .ot-input {
+    width: 100%;
+    background-color: var(--ot-bg-surface);
+    color: var(--ot-text-primary);
+    border: 1px solid var(--ot-border);
+    transition: border-color 150ms ease, box-shadow 150ms ease;
+  }
+  .ot-input::placeholder {
+    color: var(--ot-text-muted);
+  }
+  .ot-input:focus {
+    outline: none;
+    border-color: var(--ot-brand);
+    box-shadow: 0 0 0 2px var(--ot-brand-soft);
+  }
+
+  .ot-card {
+    background-color: var(--ot-bg-surface);
+    border: 1px solid var(--ot-border);
+  }
+
+  .ot-segment-track {
+    background-color: var(--ot-bg-subtle);
+    border: 1px solid var(--ot-border);
+  }
+
+  .ot-segment-tab {
+    color: var(--ot-text-secondary);
+    transition: all 150ms ease;
+  }
+  .ot-segment-tab:hover:not(:disabled) {
+    color: var(--ot-text-primary);
+  }
+
+  .ot-segment-tab-active {
+    background-color: var(--ot-bg-surface);
+    color: var(--ot-brand-text);
+    border: 1px solid var(--ot-border);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+  }
+  .dark .ot-segment-tab-active {
+    background-color: var(--ot-brand-soft);
+    border-color: var(--ot-brand-border);
+  }
+
+  .ot-icon-btn {
+    color: var(--ot-text-secondary);
+    transition: background-color 150ms ease, color 150ms ease;
+  }
+  .ot-icon-btn:hover {
+    background-color: var(--ot-bg-hover);
+    color: var(--ot-brand-text);
+  }
+  .ot-icon-btn-active {
+    background-color: var(--ot-brand-soft);
+    color: var(--ot-brand-text);
+  }
+}
