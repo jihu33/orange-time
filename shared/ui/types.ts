@@ -109,6 +109,7 @@ export interface ServerStatusResult {
 export interface ViewState {
   connected: boolean
   offline_study_only: boolean
+  server_time_offset_ms: number
   config: ClientConfig
   today_date: string
   today_bg_active_sec: number

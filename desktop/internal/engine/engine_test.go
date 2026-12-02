@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"encoding/json"
 	"io"
 	"net/http"
 	"strings"
@@ -9,6 +10,7 @@ import (
 
 	"orange-time/desktop/internal/localstore"
 	"orange-time/shared/model"
+	"orange-time/shared/protocol"
 )
 
 type roundTripFunc func(*http.Request) (*http.Response, error)
@@ -124,5 +126,31 @@ func TestCheckServerStatus(t *testing.T) {
 	badAuth := eng.CheckServerStatus("http://mock-server:9003", "wrong")
 	if badAuth.OK || !badAuth.Reachable || badAuth.AuthOK {
 		t.Fatalf("expected reachable + auth failure, got %+v", badAuth)
+	}
+}
+
+func TestServerClockSkewOffset(t *testing.T) {
+	localTime := time.Date(2026, 12, 3, 0, 45, 0, 0, time.UTC)
+	serverTime := localTime.Add(16 * time.Second) // Server is 16s ahead of this PC
+
+	eng, _ := setupTestEngine(t, localTime)
+	eng.mu.Lock()
+	eng.connected = true
+	eng.mu.Unlock()
+
+	msg, err := protocol.NewWSMessage(protocol.MsgStateSnapshot, protocol.StateSnapshotPayload{
+		ServerTime: serverTime,
+		TodayDate:  "2026-12-02",
+		Settings:   model.DefaultSettings(),
+	})
+	if err != nil {
+		t.Fatalf("NewWSMessage: %v", err)
+	}
+	raw, _ := json.Marshal(msg)
+	eng.handleServerMessage(raw)
+
+	vs := eng.ViewState()
+	if vs.ServerTimeOffsetMs != 16000 {
+		t.Fatalf("expected ServerTimeOffsetMs=16000, got %d", vs.ServerTimeOffsetMs)
 	}
 }

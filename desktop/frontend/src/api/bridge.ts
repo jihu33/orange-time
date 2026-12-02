@@ -89,6 +89,7 @@ function mockViewState(): ViewState {
   return {
     connected: true,
     offline_study_only: false,
+    server_time_offset_ms: 0,
     config: {
       device_id: 'preview-pc',
       device_name: 'Win11-预览机',

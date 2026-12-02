@@ -20,9 +20,10 @@ import (
 )
 
 type ViewState struct {
-	Connected        bool                    `json:"connected"`
-	OfflineStudyOnly bool                    `json:"offline_study_only"`
-	Config           localstore.ClientConfig `json:"config"`
+	Connected          bool                    `json:"connected"`
+	OfflineStudyOnly   bool                    `json:"offline_study_only"`
+	ServerTimeOffsetMs int64                   `json:"server_time_offset_ms"`
+	Config             localstore.ClientConfig `json:"config"`
 	TodayDate        string                  `json:"today_date"`
 	TodayBGActiveSec int64                   `json:"today_bg_active_sec"`
 	PendingSyncCount int                     `json:"pending_sync_count"`
@@ -58,7 +59,8 @@ type Engine struct {
 	clickThrough bool
 	nowFn        func() time.Time
 
-	serverSnap *protocol.StateSnapshotPayload
+	serverSnap     *protocol.StateSnapshotPayload
+	serverOffsetMs int64
 
 	offlineEvent   *model.Event
 	offlineSeg     *model.EventSegment
@@ -147,17 +149,19 @@ func (e *Engine) ViewState() ViewState {
 func (e *Engine) buildViewStateLocked() ViewState {
 	today := model.LogicalDayDate(e.now(), e.cfg.CutoffHour, e.cfg.CutoffMinute, time.Local)
 	vs := ViewState{
-		Connected:        e.connected,
-		OfflineStudyOnly: !e.connected,
-		Config:           e.cfg,
-		TodayDate:        today,
-		TodayBGActiveSec: e.todayBGSec,
-		PendingSyncCount: e.store.PendingSyncCount(),
-		ClickThrough:     e.clickThrough,
-		Notice:           e.lastNotice,
+		Connected:          e.connected,
+		OfflineStudyOnly:   !e.connected,
+		ServerTimeOffsetMs: 0,
+		Config:             e.cfg,
+		TodayDate:          today,
+		TodayBGActiveSec:   e.todayBGSec,
+		PendingSyncCount:   e.store.PendingSyncCount(),
+		ClickThrough:       e.clickThrough,
+		Notice:             e.lastNotice,
 	}
 
 	if e.connected && e.serverSnap != nil {
+		vs.ServerTimeOffsetMs = e.serverOffsetMs
 		vs.TodayDate = e.serverSnap.TodayDate
 		vs.ActiveEvent = e.serverSnap.ActiveEvent
 		vs.ActiveSegment = e.serverSnap.ActiveSegment

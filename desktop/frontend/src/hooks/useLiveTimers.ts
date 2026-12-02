@@ -7,8 +7,13 @@ export interface LiveTimers {
   segElapsed: number
 }
 
-// Runs a 1s interval ONLY when an event segment is actively running (zero idle re-renders).
-export function useLiveTimers(activeEvent: TimeEvent | null, activeSegment: EventSegment | null): LiveTimers {
+// Runs a 1s interval ONLY when an event segment is actively running,
+// and applies serverTimeOffsetMs so multiple PCs with skewed local clocks display identical seconds.
+export function useLiveTimers(
+  activeEvent: TimeEvent | null,
+  activeSegment: EventSegment | null,
+  serverTimeOffsetMs: number,
+): LiveTimers {
   const isRunning = Boolean(activeEvent && activeSegment && !activeSegment.end_at)
   const [nowMs, setNowMs] = useState(() => Date.now())
 
@@ -23,10 +28,11 @@ export function useLiveTimers(activeEvent: TimeEvent | null, activeSegment: Even
     if (!activeEvent) return { gameSec: 0, studySec: 0, segElapsed: 0 }
     let segElapsed = 0
     if (activeSegment && !activeSegment.end_at) {
-      segElapsed = Math.max(0, Math.floor((nowMs - new Date(activeSegment.start_at).getTime()) / 1000))
+      const syncedNowMs = nowMs + serverTimeOffsetMs
+      segElapsed = Math.max(0, Math.floor((syncedNowMs - new Date(activeSegment.start_at).getTime()) / 1000))
     }
     const gameSec = activeEvent.total_game_sec + (activeSegment?.phase === 'GAME' ? segElapsed : 0)
     const studySec = activeEvent.total_study_sec + (activeSegment?.phase === 'STUDY' ? segElapsed : 0)
     return { gameSec, studySec, segElapsed }
-  }, [activeEvent, activeSegment, nowMs])
+  }, [activeEvent, activeSegment, nowMs, serverTimeOffsetMs])
 }

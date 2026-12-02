@@ -182,7 +182,8 @@ func formatTrayLabel(vs engine.ViewState) string {
 		}
 		return "OT 待机"
 	}
-	elapsed := time.Since(vs.ActiveSegment.StartAt)
+	syncedNow := time.Now().Add(time.Duration(vs.ServerTimeOffsetMs) * time.Millisecond)
+	elapsed := syncedNow.Sub(vs.ActiveSegment.StartAt)
 	if elapsed < 0 {
 		elapsed = 0
 	}

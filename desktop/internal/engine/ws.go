@@ -109,6 +109,9 @@ func (e *Engine) handleServerMessage(raw []byte) {
 		var snap protocol.StateSnapshotPayload
 		if err := json.Unmarshal(msg.Payload, &snap); err == nil {
 			e.serverSnap = &snap
+			if !snap.ServerTime.IsZero() {
+				e.serverOffsetMs = snap.ServerTime.Sub(e.now().UTC()).Milliseconds()
+			}
 			if snap.Settings.IdleTimeoutMinutes > 0 {
 				e.cfg.CutoffHour = snap.Settings.CutoffHour
 				e.cfg.CutoffMinute = snap.Settings.CutoffMinute

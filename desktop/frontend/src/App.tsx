@@ -45,7 +45,11 @@ export default function App() {
     }
   }, [])
 
-  const liveTimers = useLiveTimers(state?.active_event ?? null, state?.active_segment ?? null)
+  const liveTimers = useLiveTimers(
+    state?.active_event ?? null,
+    state?.active_segment ?? null,
+    state?.server_time_offset_ms ?? 0,
+  )
 
   const handleToggleCompact = useCallback(
     (nextCompact: boolean) => {
