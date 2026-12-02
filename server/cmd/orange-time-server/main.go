@@ -4,7 +4,7 @@ import (
 	"context"
 	"embed"
 	"io/fs"
-	"log"
+	"log/slog"
 	"net/http"
 	"os"
 	"os/signal"
@@ -21,6 +21,9 @@ import (
 var embeddedWebFS embed.FS
 
 func main() {
+	logger := slog.New(slog.NewTextHandler(os.Stdout, &slog.HandlerOptions{Level: slog.LevelInfo}))
+	slog.SetDefault(logger)
+
 	port := envOr("PORT", "9003")
 	dbPath := envOr("DB_PATH", "./data/orange-time.db")
 	tzName := envOr("TZ", "Asia/Shanghai")
@@ -28,13 +31,14 @@ func main() {
 
 	loc, err := time.LoadLocation(tzName)
 	if err != nil {
-		log.Printf("warning: failed to load TZ %q (%v), falling back to local", tzName, err)
+		slog.Warn("failed to load timezone, falling back to local", "tz", tzName, "err", err)
 		loc = time.Local
 	}
 
 	store, err := storage.Open(dbPath, loc)
 	if err != nil {
-		log.Fatalf("failed to open sqlite db at %s: %v", dbPath, err)
+		slog.Error("failed to open sqlite db", "path", dbPath, "err", err)
+		os.Exit(1)
 	}
 	defer store.Close()
 
@@ -59,17 +63,20 @@ func main() {
 	}
 
 	go func() {
-		log.Printf("Orange-Time Ubuntu server listening on :%s (db=%s, tz=%s)", port, dbPath, loc.String())
+		slog.Info("Orange-Time server listening", "port", port, "db", dbPath, "tz", loc.String())
 		if err := httpSrv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
-			log.Fatalf("http server error: %v", err)
+			slog.Error("http server fatal error", "err", err)
+			os.Exit(1)
 		}
 	}()
 
 	<-ctx.Done()
-	log.Println("shutting down Orange-Time server...")
+	slog.Info("shutting down Orange-Time server")
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
-	_ = httpSrv.Shutdown(shutdownCtx)
+	if err := httpSrv.Shutdown(shutdownCtx); err != nil {
+		slog.Error("graceful shutdown error", "err", err)
+	}
 }
 
 func envOr(key, fallback string) string {

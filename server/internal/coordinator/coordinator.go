@@ -28,6 +28,13 @@ func (c *ClientConn) Send(msg protocol.WSMessage) error {
 	return c.Conn.WriteJSON(msg)
 }
 
+func (c *ClientConn) Ping() error {
+	c.sendMu.Lock()
+	defer c.sendMu.Unlock()
+	_ = c.Conn.SetWriteDeadline(time.Now().Add(5 * time.Second))
+	return c.Conn.WriteMessage(websocket.PingMessage, nil)
+}
+
 type Coordinator struct {
 	mu            sync.Mutex
 	store         *storage.Store

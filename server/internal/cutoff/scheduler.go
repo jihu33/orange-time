@@ -2,7 +2,7 @@ package cutoff
 
 import (
 	"context"
-	"log"
+	"log/slog"
 	"time"
 
 	"orange-time/server/internal/coordinator"
@@ -33,7 +33,6 @@ func (s *Scheduler) Reload() {
 }
 
 func (s *Scheduler) Run(ctx context.Context) {
-	// Also run heartbeat watchdog every 15s
 	hbTicker := time.NewTicker(15 * time.Second)
 	defer hbTicker.Stop()
 
@@ -51,6 +50,7 @@ func (s *Scheduler) Run(ctx context.Context) {
 	for {
 		cfg, err := s.store.GetSettings()
 		if err != nil {
+			slog.Warn("cutoff scheduler failed to read settings, using defaults", "err", err)
 			cfg = model.DefaultSettings()
 		}
 		now := time.Now().In(s.store.Location())
@@ -59,7 +59,7 @@ func (s *Scheduler) Run(ctx context.Context) {
 		if wait < time.Second {
 			wait = time.Second
 		}
-		log.Printf("[cutoff] next strict daily cutoff scheduled at %s (in %s)", next.Format(time.RFC3339), wait.Round(time.Second))
+		slog.Info("next strict daily cutoff scheduled", "at", next.Format(time.RFC3339), "in", wait.Round(time.Second).String())
 
 		timer := time.NewTimer(wait)
 		select {
@@ -70,12 +70,16 @@ func (s *Scheduler) Run(ctx context.Context) {
 			timer.Stop()
 			continue
 		case <-timer.C:
-			log.Printf("[cutoff] executing strict daily cutoff at %s", next.Format(time.RFC3339))
+			slog.Info("executing strict daily cutoff", "at", next.Format(time.RFC3339))
 			if err := s.coord.HardCutoff(next); err != nil {
-				log.Printf("[cutoff] error during HardCutoff: %v", err)
+				slog.Error("strict daily cutoff failed", "err", err)
 			}
-			// Sleep briefly so NextCutoffAfter advances to the next day
-			time.Sleep(2 * time.Second)
+			// Advance past the cutoff instant before scheduling the next day
+			select {
+			case <-ctx.Done():
+				return
+			case <-time.After(2 * time.Second):
+			}
 		}
 	}
 }

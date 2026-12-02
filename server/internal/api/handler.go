@@ -3,7 +3,7 @@ package api
 import (
 	"encoding/json"
 	"io/fs"
-	"log"
+	"log/slog"
 	"net/http"
 	"strconv"
 	"strings"
@@ -17,6 +17,13 @@ import (
 	"orange-time/server/internal/storage"
 	"orange-time/shared/model"
 	"orange-time/shared/protocol"
+)
+
+const (
+	maxJSONBodyBytes = 1 << 20 // 1 MiB
+	wsReadLimitBytes = 64 << 10
+	wsPongWait       = 75 * time.Second
+	wsPingPeriod     = 30 * time.Second
 )
 
 type Server struct {
@@ -43,15 +50,17 @@ func NewServer(store *storage.Store, coord *coordinator.Coordinator, sched *cuto
 
 func (s *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
-	mux.HandleFunc("/api/v1/health", s.handleHealth)
-	mux.HandleFunc("/api/v1/state", s.handleState)
-	mux.HandleFunc("/api/v1/settings", s.handleSettings)
-	mux.HandleFunc("/api/v1/days", s.handleListDays)
-	mux.HandleFunc("/api/v1/days/", s.handleGetDay)
-	mux.HandleFunc("/api/v1/usage/bg", s.handleBGUsage)
-	mux.HandleFunc("/api/v1/sync/offline", s.handleOfflineSync)
-	mux.HandleFunc("/api/v1/iphone/screentime", s.handleIPhoneScreenTime)
-	mux.HandleFunc("/ws", s.handleWS)
+	mux.HandleFunc("GET /api/v1/health", s.handleHealth)
+	mux.HandleFunc("GET /api/v1/state", s.handleState)
+	mux.HandleFunc("GET /api/v1/settings", s.handleGetSettings)
+	mux.HandleFunc("PUT /api/v1/settings", s.handleSaveSettings)
+	mux.HandleFunc("POST /api/v1/settings", s.handleSaveSettings)
+	mux.HandleFunc("GET /api/v1/days", s.handleListDays)
+	mux.HandleFunc("GET /api/v1/days/{date}", s.handleGetDay)
+	mux.HandleFunc("POST /api/v1/usage/bg", s.handleBGUsage)
+	mux.HandleFunc("POST /api/v1/sync/offline", s.handleOfflineSync)
+	mux.HandleFunc("POST /api/v1/iphone/screentime", s.handleIPhoneScreenTime)
+	mux.HandleFunc("GET /ws", s.handleWS)
 
 	if s.webFS != nil {
 		fileServer := http.FileServer(http.FS(s.webFS))
@@ -60,7 +69,6 @@ func (s *Server) Handler() http.Handler {
 				http.NotFound(w, r)
 				return
 			}
-			// SPA fallback: if file doesn't exist in embedded FS, serve index.html
 			cleanPath := strings.TrimPrefix(r.URL.Path, "/")
 			if cleanPath == "" {
 				cleanPath = "index.html"
@@ -106,10 +114,17 @@ func (s *Server) authMiddleware(next http.Handler) http.Handler {
 	})
 }
 
+func decodeJSON(w http.ResponseWriter, r *http.Request, dst any) error {
+	r.Body = http.MaxBytesReader(w, r.Body, maxJSONBodyBytes)
+	return json.NewDecoder(r.Body).Decode(dst)
+}
+
 func writeJSON(w http.ResponseWriter, status int, v any) {
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
 	w.WriteHeader(status)
-	_ = json.NewEncoder(w).Encode(v)
+	if err := json.NewEncoder(w).Encode(v); err != nil {
+		slog.Warn("write json response failed", "err", err)
+	}
 }
 
 func (s *Server) handleHealth(w http.ResponseWriter, r *http.Request) {
@@ -128,33 +143,30 @@ func (s *Server) handleState(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, snap)
 }
 
-func (s *Server) handleSettings(w http.ResponseWriter, r *http.Request) {
-	switch r.Method {
-	case http.MethodGet:
-		cfg, err := s.store.GetSettings()
-		if err != nil {
-			writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
-			return
-		}
-		writeJSON(w, http.StatusOK, cfg)
-	case http.MethodPut, http.MethodPost:
-		var cfg model.AppSettings
-		if err := json.NewDecoder(r.Body).Decode(&cfg); err != nil {
-			writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
-			return
-		}
-		if err := s.store.SaveSettings(cfg); err != nil {
-			writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
-			return
-		}
-		if s.scheduler != nil {
-			s.scheduler.Reload()
-		}
-		s.coord.BroadcastSnapshot()
-		writeJSON(w, http.StatusOK, cfg)
-	default:
-		w.WriteHeader(http.StatusMethodNotAllowed)
+func (s *Server) handleGetSettings(w http.ResponseWriter, r *http.Request) {
+	cfg, err := s.store.GetSettings()
+	if err != nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+		return
 	}
+	writeJSON(w, http.StatusOK, cfg)
+}
+
+func (s *Server) handleSaveSettings(w http.ResponseWriter, r *http.Request) {
+	var cfg model.AppSettings
+	if err := decodeJSON(w, r, &cfg); err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
+		return
+	}
+	if err := s.store.SaveSettings(cfg); err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
+		return
+	}
+	if s.scheduler != nil {
+		s.scheduler.Reload()
+	}
+	s.coord.BroadcastSnapshot()
+	writeJSON(w, http.StatusOK, cfg)
 }
 
 func (s *Server) handleListDays(w http.ResponseWriter, r *http.Request) {
@@ -164,10 +176,15 @@ func (s *Server) handleListDays(w http.ResponseWriter, r *http.Request) {
 			limit = n
 		}
 	}
-	// Ensure today exists in calendar list
-	cfg, _ := s.store.GetSettings()
+	cfg, err := s.store.GetSettings()
+	if err != nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+		return
+	}
 	today := model.LogicalDayDate(time.Now(), cfg.CutoffHour, cfg.CutoffMinute, s.store.Location())
-	_, _ = s.store.EnsureLogicalDay(today, cfg)
+	if _, err := s.store.EnsureLogicalDay(today, cfg); err != nil {
+		slog.Warn("ensure today logical day failed", "day", today, "err", err)
+	}
 
 	rows, err := s.store.ListCalendarDays(limit)
 	if err != nil {
@@ -189,15 +206,14 @@ func (s *Server) handleListDays(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleGetDay(w http.ResponseWriter, r *http.Request) {
-	dayDate := strings.TrimPrefix(r.URL.Path, "/api/v1/days/")
-	if dayDate == "" || dayDate == "today" {
-		cfg, _ := s.store.GetSettings()
-		dayDate = model.LogicalDayDate(time.Now(), cfg.CutoffHour, cfg.CutoffMinute, s.store.Location())
-	}
+	dayDate := r.PathValue("date")
 	cfg, err := s.store.GetSettings()
 	if err != nil {
 		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
 		return
+	}
+	if dayDate == "" || dayDate == "today" {
+		dayDate = model.LogicalDayDate(time.Now(), cfg.CutoffHour, cfg.CutoffMinute, s.store.Location())
 	}
 	day, err := s.store.EnsureLogicalDay(dayDate, cfg)
 	if err != nil {
@@ -216,7 +232,10 @@ func (s *Server) handleGetDay(w http.ResponseWriter, r *http.Request) {
 	}
 	evWithSegs := make([]protocol.EventWithSegments, 0, len(events))
 	for _, ev := range events {
-		segs, _ := s.store.ListSegmentsByEvent(ev.ID)
+		segs, err := s.store.ListSegmentsByEvent(ev.ID)
+		if err != nil {
+			slog.Warn("list segments for event failed", "event_id", ev.ID, "err", err)
+		}
 		evWithSegs = append(evWithSegs, protocol.EventWithSegments{
 			Event:    ev,
 			Segments: segs,
@@ -231,12 +250,8 @@ func (s *Server) handleGetDay(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleBGUsage(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodPost {
-		w.WriteHeader(http.StatusMethodNotAllowed)
-		return
-	}
 	var req protocol.BGUsageReportRequest
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+	if err := decodeJSON(w, r, &req); err != nil {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
 		return
 	}
@@ -249,10 +264,16 @@ func (s *Server) handleBGUsage(w http.ResponseWriter, r *http.Request) {
 	}
 	if req.Device.ID != "" {
 		req.Device.LastSeenAt = time.Now().UTC()
-		_ = s.store.UpsertDevice(req.Device)
+		if err := s.store.UpsertDevice(req.Device); err != nil {
+			slog.Warn("upsert device in bg usage failed", "device_id", req.Device.ID, "err", err)
+		}
 	}
-	cfg, _ := s.store.GetSettings()
-	err := s.store.UpsertDeviceDailyUsage(model.DeviceDailyUsage{
+	cfg, err := s.store.GetSettings()
+	if err != nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+		return
+	}
+	err = s.store.UpsertDeviceDailyUsage(model.DeviceDailyUsage{
 		DayDate:   req.DayDate,
 		DeviceID:  req.DeviceID,
 		ActiveSec: req.ActiveSec,
@@ -267,12 +288,8 @@ func (s *Server) handleBGUsage(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleOfflineSync(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodPost {
-		w.WriteHeader(http.StatusMethodNotAllowed)
-		return
-	}
 	var req protocol.OfflineSyncRequest
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+	if err := decodeJSON(w, r, &req); err != nil {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
 		return
 	}
@@ -286,11 +303,14 @@ func (s *Server) handleOfflineSync(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	cfg, _ := s.store.GetSettings()
+	cfg, err := s.store.GetSettings()
+	if err != nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+		return
+	}
 	syncedEvents := 0
 	for _, ev := range req.Events {
 		ev.CreatedOffline = true
-		// Offline laptop events are standalone study events -> always evaluated (SUCCESS if study > 0)
 		if ev.Status == "" || ev.Status == model.StatusRunning || ev.Status == model.StatusPausedRelay {
 			ev.Status = model.EvaluateEventOutcome(ev.TotalGameSec, ev.TotalStudySec)
 		}
@@ -298,7 +318,7 @@ func (s *Server) handleOfflineSync(w http.ResponseWriter, r *http.Request) {
 			ev.CloseTrigger = model.CloseOfflineStudyFinish
 		}
 		if err := s.store.CreateEvent(ev, cfg); err != nil {
-			log.Printf("offline sync event %s err: %v", ev.ID, err)
+			slog.Warn("offline sync event failed", "event_id", ev.ID, "err", err)
 			continue
 		}
 		syncedEvents++
@@ -308,7 +328,7 @@ func (s *Server) handleOfflineSync(w http.ResponseWriter, r *http.Request) {
 	for _, seg := range req.Segments {
 		seg.Synced = true
 		if err := s.store.CreateSegment(seg); err != nil {
-			log.Printf("offline sync seg %s err: %v", seg.ID, err)
+			slog.Warn("offline sync segment failed", "segment_id", seg.ID, "err", err)
 			continue
 		}
 		syncedSegs++
@@ -323,7 +343,7 @@ func (s *Server) handleOfflineSync(w http.ResponseWriter, r *http.Request) {
 			u.Source = model.SourceDesktopBGProbe
 		}
 		if err := s.store.UpsertDeviceDailyUsage(u, cfg); err != nil {
-			log.Printf("offline sync usage err: %v", err)
+			slog.Warn("offline sync usage failed", "day", u.DayDate, "err", err)
 			continue
 		}
 		syncedUsages++
@@ -338,12 +358,8 @@ func (s *Server) handleOfflineSync(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleIPhoneScreenTime(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodPost {
-		w.WriteHeader(http.StatusMethodNotAllowed)
-		return
-	}
 	var req protocol.IPhoneScreenTimeRequest
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+	if err := decodeJSON(w, r, &req); err != nil {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
 		return
 	}
@@ -370,7 +386,11 @@ func (s *Server) handleIPhoneScreenTime(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 
-	cfg, _ := s.store.GetSettings()
+	cfg, err := s.store.GetSettings()
+	if err != nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+		return
+	}
 	err = s.store.UpsertDeviceDailyUsage(model.DeviceDailyUsage{
 		DayDate:    parsed.DayDate,
 		DeviceID:   iphoneDev.ID,
@@ -398,17 +418,41 @@ func (s *Server) handleWS(w http.ResponseWriter, r *http.Request) {
 	}
 	conn, err := s.upgrader.Upgrade(w, r, nil)
 	if err != nil {
-		log.Printf("ws upgrade error: %v", err)
+		slog.Warn("ws upgrade failed", "err", err)
 		return
 	}
+	conn.SetReadLimit(wsReadLimitBytes)
+	_ = conn.SetReadDeadline(time.Now().Add(wsPongWait))
+	conn.SetPongHandler(func(string) error {
+		return conn.SetReadDeadline(time.Now().Add(wsPongWait))
+	})
+
 	deviceID := r.URL.Query().Get("device_id")
 	cc := s.coord.AttachClient(deviceID, conn)
+	done := make(chan struct{})
 	defer func() {
+		close(done)
 		s.coord.DetachClient(cc)
 		_ = conn.Close()
 	}()
 
-	// Send initial snapshot immediately
+	// Periodic ping to detect dead TCP half-open connections
+	go func() {
+		ticker := time.NewTicker(wsPingPeriod)
+		defer ticker.Stop()
+		for {
+			select {
+			case <-done:
+				return
+			case <-ticker.C:
+				if err := cc.Ping(); err != nil {
+					_ = conn.Close()
+					return
+				}
+			}
+		}
+	}()
+
 	if snap, err := s.coord.Snapshot(); err == nil {
 		if msg, err := protocol.NewWSMessage(protocol.MsgStateSnapshot, snap); err == nil {
 			_ = cc.Send(msg)
@@ -420,6 +464,7 @@ func (s *Server) handleWS(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			break
 		}
+		_ = conn.SetReadDeadline(time.Now().Add(wsPongWait))
 		s.coord.HandleWSMessage(cc, data)
 	}
 }
