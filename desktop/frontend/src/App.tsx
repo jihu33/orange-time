@@ -20,7 +20,7 @@ import {
   AlertTriangle,
 } from 'lucide-react'
 import { bridge } from './api/bridge'
-import type { ClientConfig, Phase, ViewState } from './types'
+import type { ClientConfig, Phase, ServerStatusResult, ViewState } from './types'
 
 type Theme = 'light' | 'dark'
 const THEME_KEY = 'orange-time-theme'
@@ -61,6 +61,8 @@ export default function App() {
   const [isMorphing, setIsMorphing] = useState(false)
   const [showSettings, setShowSettings] = useState(false)
   const [draftConfig, setDraftConfig] = useState<ClientConfig | null>(null)
+  const [checkingServer, setCheckingServer] = useState(false)
+  const [serverStatus, setServerStatus] = useState<ServerStatusResult | null>(null)
   const [busy, setBusy] = useState(false)
 
   useEffect(() => {
@@ -189,8 +191,21 @@ export default function App() {
     try {
       await bridge.updateConfig(draftConfig)
       setShowSettings(false)
+      setServerStatus(null)
     } finally {
       setBusy(false)
+    }
+  }
+
+  async function handleCheckServer() {
+    if (!draftConfig || checkingServer) return
+    setCheckingServer(true)
+    setServerStatus(null)
+    try {
+      const res = await bridge.checkServerStatus(draftConfig.server_url, draftConfig.api_token)
+      setServerStatus(res)
+    } finally {
+      setCheckingServer(false)
     }
   }
 
@@ -370,9 +385,36 @@ export default function App() {
               type="password"
               className="w-full px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-orange-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 font-mono text-[11px] focus:outline-none focus:border-orange-500 dark:focus:border-sky-500"
               value={draftConfig.api_token}
-              onChange={(e) => setDraftConfig({ ...draftConfig, api_token: e.target.value })}
+              onChange={(e) => {
+                setDraftConfig({ ...draftConfig, api_token: e.target.value })
+                setServerStatus(null)
+              }}
             />
           </label>
+          <div className="space-y-1.5">
+            <button
+              type="button"
+              onClick={handleCheckServer}
+              disabled={checkingServer}
+              className="w-full py-1.5 px-3 rounded-lg border border-orange-300 dark:border-orange-500/40 bg-orange-50 hover:bg-orange-100 dark:bg-orange-500/10 dark:hover:bg-orange-500/20 text-orange-700 dark:text-orange-300 text-xs font-medium flex items-center justify-center gap-1.5 transition"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${checkingServer ? 'animate-spin' : ''}`} />
+              {checkingServer ? '正在检测服务器状态...' : '检测服务器状态'}
+            </button>
+            {serverStatus && (
+              <div
+                className={`px-2.5 py-1.5 rounded-lg text-[11px] border ${
+                  serverStatus.ok
+                    ? 'bg-emerald-50 dark:bg-emerald-500/15 border-emerald-300 dark:border-emerald-500/40 text-emerald-700 dark:text-emerald-300'
+                    : serverStatus.reachable
+                      ? 'bg-amber-50 dark:bg-amber-500/15 border-amber-300 dark:border-amber-500/40 text-amber-800 dark:text-amber-300'
+                      : 'bg-rose-50 dark:bg-rose-500/15 border-rose-300 dark:border-rose-500/40 text-rose-700 dark:text-rose-300'
+                }`}
+              >
+                {serverStatus.message}
+              </div>
+            )}
+          </div>
           <div className="flex items-center justify-between pt-1">
             <span className="text-slate-500 dark:text-slate-400">默认事件类型</span>
             <div className="flex gap-1">

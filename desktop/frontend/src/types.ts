@@ -50,6 +50,14 @@ export interface EventSegment {
   synced: boolean
 }
 
+export interface ServerStatusResult {
+  ok: boolean
+  reachable: boolean
+  auth_ok: boolean
+  latency_ms: number
+  message: string
+}
+
 export interface ViewState {
   connected: boolean
   offline_study_only: boolean

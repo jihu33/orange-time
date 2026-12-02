@@ -1,5 +1,6 @@
 # Binaries & build artifacts
 *.exe
+*.exe~
 server/orange-time-server-linux
 server/data/
 *.db

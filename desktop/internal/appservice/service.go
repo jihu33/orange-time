@@ -64,6 +64,10 @@ func (s *TimerService) SetCompactMode(compact bool) {
 	}
 }
 
+func (s *TimerService) CheckServerStatus(serverURL, apiToken string) engine.ServerStatusResult {
+	return s.eng.CheckServerStatus(serverURL, apiToken)
+}
+
 func (s *TimerService) ClearNotice() {
 	s.eng.ClearNotice()
 }

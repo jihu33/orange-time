@@ -1,5 +1,5 @@
 import { Call, Events } from '@wailsio/runtime'
-import type { ClientConfig, Phase, ViewState } from '../types'
+import type { ClientConfig, Phase, ServerStatusResult, ViewState } from '../types'
 
 const SERVICE_PREFIX = 'orange-time/desktop/internal/appservice.TimerService.'
 
@@ -48,6 +48,13 @@ export const bridge = {
   async setCompactMode(compact: boolean): Promise<void> {
     if (!isWailsEnv()) return
     await Call.ByName(SERVICE_PREFIX + 'SetCompactMode', compact)
+  },
+
+  async checkServerStatus(serverUrl: string, apiToken: string): Promise<ServerStatusResult> {
+    if (!isWailsEnv()) {
+      return { ok: true, reachable: true, auth_ok: true, latency_ms: 12, message: '预览模式：连接正常 (12ms)' }
+    }
+    return await Call.ByName(SERVICE_PREFIX + 'CheckServerStatus', serverUrl, apiToken)
   },
 
   async clearNotice(): Promise<void> {

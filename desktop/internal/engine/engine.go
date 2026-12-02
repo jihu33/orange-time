@@ -154,6 +154,78 @@ func (e *Engine) SetClickThroughState(enabled bool) {
 	e.mu.Unlock()
 }
 
+type ServerStatusResult struct {
+	OK        bool   `json:"ok"`
+	Reachable bool   `json:"reachable"`
+	AuthOK    bool   `json:"auth_ok"`
+	LatencyMs int64  `json:"latency_ms"`
+	Message   string `json:"message"`
+}
+
+func (e *Engine) CheckServerStatus(serverURL, apiToken string) ServerStatusResult {
+	base := strings.TrimRight(strings.TrimSpace(serverURL), "/")
+	if base == "" {
+		return ServerStatusResult{Message: "请先输入服务器地址"}
+	}
+	if !strings.HasPrefix(base, "http://") && !strings.HasPrefix(base, "https://") {
+		base = "http://" + base
+	}
+
+	client := &http.Client{Timeout: 5 * time.Second}
+	start := time.Now()
+	healthResp, err := client.Get(base + "/api/v1/health")
+	if err != nil {
+		return ServerStatusResult{
+			Message: fmt.Sprintf("无法连接服务器：%v", err),
+		}
+	}
+	_ = healthResp.Body.Close()
+	latency := time.Since(start).Milliseconds()
+	if healthResp.StatusCode != http.StatusOK {
+		return ServerStatusResult{
+			Reachable: true,
+			LatencyMs: latency,
+			Message:   fmt.Sprintf("服务器返回异常状态码 (%d)", healthResp.StatusCode),
+		}
+	}
+
+	req, err := http.NewRequest(http.MethodGet, base+"/api/v1/state", nil)
+	if err != nil {
+		return ServerStatusResult{Reachable: true, LatencyMs: latency, Message: err.Error()}
+	}
+	if strings.TrimSpace(apiToken) != "" {
+		req.Header.Set("Authorization", "Bearer "+strings.TrimSpace(apiToken))
+	}
+	stateResp, err := client.Do(req)
+	if err != nil {
+		return ServerStatusResult{Reachable: true, LatencyMs: latency, Message: fmt.Sprintf("认证探测失败：%v", err)}
+	}
+	_ = stateResp.Body.Close()
+
+	if stateResp.StatusCode == http.StatusUnauthorized {
+		return ServerStatusResult{
+			Reachable: true,
+			AuthOK:    false,
+			LatencyMs: latency,
+			Message:   fmt.Sprintf("服务器在线 (%dms)，但 API Token 校验失败", latency),
+		}
+	}
+	if stateResp.StatusCode != http.StatusOK {
+		return ServerStatusResult{
+			Reachable: true,
+			LatencyMs: latency,
+			Message:   fmt.Sprintf("接口返回异常 (%d)", stateResp.StatusCode),
+		}
+	}
+	return ServerStatusResult{
+		OK:        true,
+		Reachable: true,
+		AuthOK:    true,
+		LatencyMs: latency,
+		Message:   fmt.Sprintf("连接正常 · 认证通过 (%dms)", latency),
+	}
+}
+
 func (e *Engine) ClearNotice() {
 	e.mu.Lock()
 	e.lastNotice = ""
