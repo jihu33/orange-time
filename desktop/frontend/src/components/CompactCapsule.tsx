@@ -1,6 +1,4 @@
-import { Gamepad2, Maximize2, Timer } from 'lucide-react'
-import { formatHMS } from '../../../../shared/ui/format'
-import type { LiveTimers } from '../hooks/useLiveTimers'
+import { formatStopwatch, type LiveTimers } from '../hooks/useLiveTimers'
 import type { EventSegment, TimeEvent } from '../types'
 
 interface CompactCapsuleProps {
@@ -8,10 +6,18 @@ interface CompactCapsuleProps {
   activeSegment: EventSegment | null
   liveTimers: LiveTimers
   studyTargetSec: number
-  remainingStudyNeeded: number
-  isOffline: boolean
   isMorphing: boolean
   onExpand: () => void
+}
+
+function formatCompactTimer(sec: number): string {
+  const s = Math.max(0, Math.floor(sec))
+  const h = Math.floor(s / 3600)
+  const m = Math.floor((s % 3600) / 60)
+  const rem = s % 60
+  const pad2 = (n: number) => String(n).padStart(2, '0')
+  if (h > 0) return `${h}:${pad2(m)}:${pad2(rem)}`
+  return `${pad2(m)}:${pad2(rem)}`
 }
 
 export function CompactCapsule({
@@ -19,61 +25,51 @@ export function CompactCapsule({
   activeSegment,
   liveTimers,
   studyTargetSec,
-  remainingStudyNeeded,
-  isOffline,
   isMorphing,
   onExpand,
 }: CompactCapsuleProps) {
-  const runningPhase = activeSegment?.phase
-  const isOvertime = liveTimers.studySec >= studyTargetSec
-  const studyDisplay = isOvertime
-    ? `+${formatHMS(liveTimers.studySec - studyTargetSec)}`
-    : formatHMS(Math.max(0, studyTargetSec - liveTimers.studySec))
+  const isRunning = Boolean(activeEvent && activeSegment && !activeSegment.end_at)
+  const isGame =
+    activeSegment?.phase === 'GAME' ||
+    (!activeSegment && Boolean(activeEvent && activeEvent.total_game_sec > 0 && activeEvent.total_study_sec === 0))
+  const isOvertime = !isGame && liveTimers.studySec >= studyTargetSec
+
+  const timeText = !activeEvent
+    ? '待机'
+    : isGame
+      ? formatStopwatch(liveTimers.gameMs)
+      : isOvertime
+        ? `+${formatCompactTimer(liveTimers.studySec - studyTargetSec)}`
+        : formatCompactTimer(Math.max(0, studyTargetSec - liveTimers.studySec))
+
+  const dotColor = !activeEvent
+    ? 'bg-ink-muted'
+    : isGame
+      ? 'bg-brand'
+      : isOvertime
+        ? 'bg-success-text'
+        : 'bg-brand'
 
   return (
     <div
-      className={`wails-drag h-full w-full px-3 flex items-center justify-between gap-2 bg-base rounded-2xl border border-line shadow-xl transition-all duration-150 ease-out ${
+      className={`wails-drag h-full w-full px-3 flex items-center justify-center bg-base rounded-full border border-line shadow-xl transition-all duration-150 ease-out ${
         isMorphing ? 'opacity-0 scale-95' : 'animate-capsule-enter'
       }`}
     >
-      <div className="flex items-center gap-2 min-w-0">
-        {runningPhase === 'GAME' ? (
-          <Gamepad2 className="w-4 h-4 text-brand shrink-0" />
-        ) : runningPhase === 'STUDY' ? (
-          <Timer className={`w-4 h-4 shrink-0 ${isOvertime ? 'text-success-text' : 'text-brand-text'}`} />
-        ) : (
-          <span className="w-2.5 h-2.5 rounded-full bg-brand shrink-0" />
-        )}
-        <div className="flex flex-col leading-tight truncate">
-          <span
-            className={`font-mono text-sm font-bold tracking-tight tabular-nums ${
-              runningPhase === 'STUDY' && isOvertime ? 'text-success-text' : 'text-ink'
-            }`}
-          >
-            {!activeEvent
-              ? '待机中'
-              : runningPhase === 'GAME'
-                ? formatHMS(liveTimers.gameSec)
-                : studyDisplay}
-          </span>
-          <span className="text-[10px] text-ink-secondary truncate">
-            {activeEvent
-              ? runningPhase === 'GAME'
-                ? `秒表 · 需补学 ${formatHMS(remainingStudyNeeded)}`
-                : isOvertime
-                  ? '超额学习中 · 已达目标 ✅'
-                  : remainingStudyNeeded > 0
-                    ? `倒计时 · 还需学 ${formatHMS(remainingStudyNeeded)}`
-                    : '学习倒计时 · 已达标 ✅'
-              : isOffline
-                ? '外出纯学习模式'
-                : '等待开始事件'}
-          </span>
-        </div>
+      <div
+        onDoubleClick={onExpand}
+        className="wails-nodrag cursor-pointer select-none inline-flex items-center gap-2 px-1.5 py-1 rounded-full"
+        title="双击展开主面板 · 拖动边缘可移动"
+      >
+        <span className={`w-2 h-2 rounded-full shrink-0 ${dotColor} ${isRunning ? 'ot-live-dot' : ''}`} />
+        <span
+          className={`font-mono text-base font-medium tracking-tight tabular-nums leading-none ${
+            activeEvent && !isGame && isOvertime ? 'text-success-text' : 'text-ink'
+          }`}
+        >
+          {timeText}
+        </span>
       </div>
-      <button onClick={onExpand} className="wails-nodrag ot-icon-btn p-1.5 rounded-lg" title="展开挂件">
-        <Maximize2 className="w-3.5 h-3.5" />
-      </button>
     </div>
   )
 }

@@ -9,7 +9,6 @@ import {
   Volume2,
   VolumeX,
 } from 'lucide-react'
-import { formatHMS } from '../../../../shared/ui/format'
 import type { Theme } from '../../../../shared/ui/theme'
 import { formatStopwatch, type LiveTimers } from '../hooks/useLiveTimers'
 import type { EventSegment, Phase, TimeEvent } from '../types'
@@ -20,7 +19,6 @@ interface ActiveEventViewProps {
   activeSegment: EventSegment | null
   liveTimers: LiveTimers
   studyTargetSec: number
-  remainingStudyNeeded: number
   isCompliantNow: boolean
   isOwnedByMe: boolean
   activeOwnerName: string
@@ -53,7 +51,6 @@ export function ActiveEventView({
   activeSegment,
   liveTimers,
   studyTargetSec,
-  remainingStudyNeeded,
   isCompliantNow,
   isOwnedByMe,
   activeOwnerName,
@@ -90,31 +87,20 @@ export function ActiveEventView({
             {activeEvent.game_title && activeEvent.study_title && '  ⇄  '}
             {activeEvent.study_title && `📖 ${activeEvent.study_title}`}
           </span>
-          <div className="flex items-center gap-1.5 shrink-0">
-            {!showStopwatch && (
-              <button
-                type="button"
-                onClick={onToggleMute}
-                className="ot-icon-btn p-1 rounded-md"
-                title={muted ? '倒计时提醒已静音（点击开启提示音）' : '倒计时到点响铃（点击静音）'}
-              >
-                {muted ? <VolumeX className="w-3.5 h-3.5 text-ink-muted" /> : <Volume2 className="w-3.5 h-3.5" />}
-              </button>
-            )}
-            {isCompliantNow ? (
-              <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-success-soft text-success-text">
-                已达标 ✅
-              </span>
-            ) : (
-              <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-danger-soft text-danger-text">
-                差 {formatHMS(remainingStudyNeeded)}
-              </span>
-            )}
-          </div>
+          {!showStopwatch && (
+            <button
+              type="button"
+              onClick={onToggleMute}
+              className="ot-icon-btn p-1 rounded-md shrink-0"
+              title={muted ? '倒计时提醒已静音（点击开启提示音）' : '倒计时到点响铃（点击静音）'}
+            >
+              {muted ? <VolumeX className="w-3.5 h-3.5 text-ink-muted" /> : <Volume2 className="w-3.5 h-3.5" />}
+            </button>
+          )}
         </div>
 
         {showStopwatch ? (
-          <div className="ot-card rounded-2xl px-4 py-5 flex flex-col items-center justify-center space-y-2.5">
+          <div className="ot-card rounded-2xl px-4 py-8 flex flex-col items-center justify-center space-y-2.5">
             <div className="inline-flex items-center gap-1.5 text-[11px] font-medium text-brand-text">
               <Gamepad2 className="w-3.5 h-3.5" />
               <span>游戏秒表</span>
@@ -122,27 +108,19 @@ export function ActiveEventView({
                 <span className="w-1.5 h-1.5 rounded-full bg-current ot-live-dot" />
               )}
             </div>
-            <div className="font-mono text-[40px] leading-none font-light tracking-tight tabular-nums text-ink">
+            <div className="font-mono text-[42px] leading-none font-light tracking-tight tabular-nums text-ink">
               {formatStopwatch(liveTimers.gameMs)}
-            </div>
-            <div className="w-full pt-2 border-t border-line flex items-center justify-between text-[11px] text-ink-secondary">
-              <span>
-                已学 <strong className="font-mono text-success-text">{formatHMS(liveTimers.studySec)}</strong>
-              </span>
-              <span>
-                待补 <strong className="font-mono text-brand-text">{formatHMS(remainingStudyNeeded)}</strong>
-              </span>
             </div>
           </div>
         ) : (
-          <div className="ot-card rounded-2xl p-3 flex flex-col items-center space-y-2.5">
+          <div className="ot-card rounded-2xl p-3.5 flex flex-col items-center space-y-3">
             <div className="relative flex items-center justify-center">
               <CountdownCircleTimer
                 key={`${activeEvent.id}-${studyTargetSec}-${activeSegment?.id ?? 'paused'}-${isOvertime ? 'ot' : 'cd'}`}
                 isPlaying={isStudyPlaying}
                 duration={isOvertime ? 1 : Math.max(1, studyTargetSec)}
                 initialRemainingTime={isOvertime ? 1 : remainingCountdownSec}
-                size={172}
+                size={176}
                 strokeWidth={7}
                 trailColor={trailColor}
                 strokeLinecap="round"
@@ -169,14 +147,11 @@ export function ActiveEventView({
                       )}
                     </div>
                     <div
-                      className={`font-mono text-[30px] leading-tight font-light tracking-tight tabular-nums mt-0.5 ${
+                      className={`font-mono text-[34px] leading-tight font-light tracking-tight tabular-nums mt-1 ${
                         isOvertime ? 'text-success-text font-medium' : 'text-ink'
                       }`}
                     >
                       {isOvertime ? `+${formatTimerClock(overtimeSec)}` : formatTimerClock(remainingCountdownSec)}
-                    </div>
-                    <div className="text-[10px] text-ink-secondary font-mono mt-0.5">
-                      累计 {formatHMS(liveTimers.studySec)}
                     </div>
                   </div>
                 )}
@@ -190,26 +165,18 @@ export function ActiveEventView({
               </div>
             )}
 
-            <div className="w-full space-y-1">
-              <div className="flex items-center justify-between text-[10px] text-ink-muted px-0.5">
-                <span>快捷加时 / 重设倒计时</span>
-                {liveTimers.gameSec > 0 && (
-                  <span className="font-mono text-brand-text">游戏 {formatHMS(liveTimers.gameSec)}</span>
-                )}
-              </div>
-              <div className="grid grid-cols-4 gap-1">
-                {STUDY_PRESET_MINUTES.map((m) => (
-                  <button
-                    key={m}
-                    type="button"
-                    onClick={() => onOverrideStudyMinutes(m)}
-                    className="ot-btn-secondary py-1 rounded-lg text-[11px] font-mono font-medium"
-                    title={`从当前时刻起倒计时 ${m} 分钟`}
-                  >
-                    {m}m
-                  </button>
-                ))}
-              </div>
+            <div className="w-full grid grid-cols-4 gap-1">
+              {STUDY_PRESET_MINUTES.map((m) => (
+                <button
+                  key={m}
+                  type="button"
+                  onClick={() => onOverrideStudyMinutes(m)}
+                  className="ot-btn-secondary py-1 rounded-lg text-[11px] font-mono font-medium"
+                  title={`从当前时刻起倒计时 ${m} 分钟`}
+                >
+                  {m}m
+                </button>
+              ))}
             </div>
           </div>
         )}

@@ -29,8 +29,8 @@ var trayIcon []byte
 const (
 	expandedWidth  = 360
 	expandedHeight = 600
-	compactWidth   = 260
-	compactHeight  = 58
+	compactWidth   = 150
+	compactHeight  = 44
 	topRightMargin = 20
 )
 
@@ -150,6 +150,7 @@ func main() {
 		MinWidth:         compactWidth,
 		MinHeight:        compactHeight,
 		Hidden:           true,
+		DisableResize:    true,
 		AlwaysOnTop:      true,
 		Frameless:        true,
 		BackgroundType:   application.BackgroundTypeTransparent,

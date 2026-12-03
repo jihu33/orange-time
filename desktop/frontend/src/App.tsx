@@ -61,7 +61,7 @@ export default function App() {
   const activeEvent = state?.active_event ?? null
   const activeSeg = state?.active_segment ?? null
   const highPrecisionStopwatch = Boolean(
-    !compact && !showSettings && activeSeg && !activeSeg.end_at && activeSeg.phase === 'GAME',
+    !showSettings && activeSeg && !activeSeg.end_at && activeSeg.phase === 'GAME',
   )
 
   const liveTimers = useLiveTimers(
@@ -134,7 +134,6 @@ export default function App() {
   const isOffline = state.offline_study_only
   const successCount = (state.today_events || []).filter((e) => e.status === 'SUCCESS').length
   const failedCount = (state.today_events || []).filter((e) => e.status === 'FAILED').length
-  const remainingStudyNeeded = Math.max(0, liveTimers.gameSec - liveTimers.studySec)
   const isCompliantNow =
     liveTimers.studySec >= liveTimers.gameSec && (liveTimers.studySec > 0 || liveTimers.gameSec > 0)
   const activeOwnerName =
@@ -228,8 +227,6 @@ export default function App() {
         activeSegment={activeSeg}
         liveTimers={liveTimers}
         studyTargetSec={activeTargetSec}
-        remainingStudyNeeded={remainingStudyNeeded}
-        isOffline={isOffline}
         isMorphing={isMorphing}
         onExpand={() => handleToggleCompact(false)}
       />
@@ -294,7 +291,6 @@ export default function App() {
             activeSegment={activeSeg}
             liveTimers={liveTimers}
             studyTargetSec={activeTargetSec}
-            remainingStudyNeeded={remainingStudyNeeded}
             isCompliantNow={isCompliantNow}
             isOwnedByMe={state.is_owned_by_me}
             activeOwnerName={activeOwnerName}
