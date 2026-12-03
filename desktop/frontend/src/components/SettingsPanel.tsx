@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { RefreshCw } from 'lucide-react'
 import { bridge } from '../api/bridge'
 import type { ClientConfig, Phase, ServerStatusResult } from '../types'
+import { SegmentedControl } from './SegmentedControl'
 
 interface SettingsPanelProps {
   initialConfig: ClientConfig
@@ -73,7 +74,7 @@ export function SettingsPanel({ initialConfig, busy, onSave, onCancel }: Setting
         </button>
         {status && (
           <div
-            className={`px-2.5 py-1.5 rounded-lg text-[11px] border ${
+            className={`ot-slide-down px-2.5 py-1.5 rounded-lg text-[11px] border ${
               status.ok
                 ? 'bg-success-soft border-success-border text-success-text'
                 : status.reachable
@@ -87,20 +88,15 @@ export function SettingsPanel({ initialConfig, busy, onSave, onCancel }: Setting
       </div>
       <div className="flex items-center justify-between pt-1">
         <span className="text-ink-secondary">默认事件类型</span>
-        <div className="ot-segment-track flex gap-1 p-0.5 rounded-lg">
-          {(['STUDY', 'GAME'] as Phase[]).map((p) => (
-            <button
-              key={p}
-              type="button"
-              onClick={() => setDraft({ ...draft, default_phase: p })}
-              className={`px-2.5 py-1 rounded-md text-[11px] font-medium ${
-                draft.default_phase === p ? 'ot-segment-tab-active' : 'ot-segment-tab'
-              }`}
-            >
-              {p === 'STUDY' ? '学习' : '游戏'}
-            </button>
-          ))}
-        </div>
+        <SegmentedControl<Phase>
+          size="sm"
+          value={draft.default_phase}
+          onChange={(p) => setDraft({ ...draft, default_phase: p })}
+          options={[
+            { value: 'STUDY', label: '学习' },
+            { value: 'GAME', label: '游戏' },
+          ]}
+        />
       </div>
       <div className="flex items-center justify-between py-0.5">
         <span className="text-ink-secondary">开机自动启动</span>
@@ -109,15 +105,9 @@ export function SettingsPanel({ initialConfig, busy, onSave, onCancel }: Setting
           role="switch"
           aria-checked={draft.auto_start}
           onClick={() => setDraft({ ...draft, auto_start: !draft.auto_start })}
-          className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full transition-colors duration-200 ${
-            draft.auto_start ? 'bg-brand' : 'bg-line-strong'
-          }`}
+          className="ot-switch"
         >
-          <span
-            className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white shadow-sm transition-transform duration-200 ${
-              draft.auto_start ? 'translate-x-4.5' : 'translate-x-1'
-            }`}
-          />
+          <span className="ot-switch-thumb" />
         </button>
       </div>
       <div className="p-2 rounded-lg bg-subtle border border-line text-[11px] text-ink-secondary space-y-0.5">

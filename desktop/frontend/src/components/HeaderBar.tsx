@@ -56,7 +56,9 @@ export function HeaderBar({
           className="ot-icon-btn p-1.5 rounded-lg"
           title={theme === 'light' ? '切换到暗色模式' : '切换到明亮模式'}
         >
-          {theme === 'light' ? <Moon className="w-3.5 h-3.5" /> : <Sun className="w-3.5 h-3.5 text-brand-text" />}
+          <span key={theme} className="inline-flex ot-icon-pop">
+            {theme === 'light' ? <Moon className="w-3.5 h-3.5" /> : <Sun className="w-3.5 h-3.5 text-brand-text" />}
+          </span>
         </button>
         <button
           onClick={onToggleClickThrough}

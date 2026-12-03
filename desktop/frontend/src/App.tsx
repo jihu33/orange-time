@@ -173,7 +173,7 @@ export default function App() {
       />
 
       {state.notice && (
-        <div className="px-3 py-1.5 bg-brand-soft border-b border-brand-border text-[11px] text-brand-text flex items-center justify-between gap-2">
+        <div className="ot-slide-down px-3 py-1.5 bg-brand-soft border-b border-brand-border text-[11px] text-brand-text flex items-center justify-between gap-2">
           <span className="truncate">{state.notice}</span>
           <button onClick={() => bridge.clearNotice()} className="hover:opacity-75 shrink-0">
             <X className="w-3.5 h-3.5" />
@@ -181,42 +181,47 @@ export default function App() {
         </div>
       )}
 
-      {showSettings ? (
-        <SettingsPanel
-          initialConfig={state.config}
-          busy={busy}
-          onSave={handleSaveSettings}
-          onCancel={() => setShowSettings(false)}
-        />
-      ) : !activeEvent ? (
-        <StandbyView
-          phase={phase}
-          isOffline={isOffline}
-          titleInput={titleInput}
-          recentChips={recentChips}
-          busy={busy}
-          onSelectPhase={setPhase}
-          onChangeTitle={setTitleInput}
-          onStart={handleStartNew}
-        />
-      ) : (
-        <ActiveEventView
-          activeEvent={activeEvent}
-          activeSegment={activeSeg}
-          liveTimers={liveTimers}
-          remainingStudyNeeded={remainingStudyNeeded}
-          isCompliantNow={isCompliantNow}
-          isOwnedByMe={state.is_owned_by_me}
-          activeOwnerName={activeOwnerName}
-          isOffline={isOffline}
-          titleInput={titleInput}
-          busy={busy}
-          onChangeTitle={setTitleInput}
-          onPause={() => runAction(() => bridge.pauseEvent())}
-          onRelay={handleRelay}
-          onFinish={() => runAction(() => bridge.finishEvent())}
-        />
-      )}
+      <div
+        key={showSettings ? 'settings' : !activeEvent ? 'standby' : 'active'}
+        className="flex-1 flex flex-col min-h-0 ot-view-enter"
+      >
+        {showSettings ? (
+          <SettingsPanel
+            initialConfig={state.config}
+            busy={busy}
+            onSave={handleSaveSettings}
+            onCancel={() => setShowSettings(false)}
+          />
+        ) : !activeEvent ? (
+          <StandbyView
+            phase={phase}
+            isOffline={isOffline}
+            titleInput={titleInput}
+            recentChips={recentChips}
+            busy={busy}
+            onSelectPhase={setPhase}
+            onChangeTitle={setTitleInput}
+            onStart={handleStartNew}
+          />
+        ) : (
+          <ActiveEventView
+            activeEvent={activeEvent}
+            activeSegment={activeSeg}
+            liveTimers={liveTimers}
+            remainingStudyNeeded={remainingStudyNeeded}
+            isCompliantNow={isCompliantNow}
+            isOwnedByMe={state.is_owned_by_me}
+            activeOwnerName={activeOwnerName}
+            isOffline={isOffline}
+            titleInput={titleInput}
+            busy={busy}
+            onChangeTitle={setTitleInput}
+            onPause={() => runAction(() => bridge.pauseEvent())}
+            onRelay={handleRelay}
+            onFinish={() => runAction(() => bridge.finishEvent())}
+          />
+        )}
+      </div>
 
       <div className="px-3.5 py-2 border-t border-line bg-subtle flex items-center justify-between text-[11px] text-ink-secondary">
         <span title="本机后台静默记录的开机活跃总时长">

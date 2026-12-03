@@ -58,24 +58,30 @@ export function ActiveEventView({
 
         <div className="grid grid-cols-2 gap-2">
           <div
-            className={`p-2.5 rounded-xl border transition ${
+            className={`p-2.5 rounded-xl border transition-all duration-200 ${
               activeSegment?.phase === 'GAME' ? 'bg-brand-soft border-brand-border shadow-sm' : 'ot-card'
             }`}
           >
             <div className="text-[10px] text-brand-text flex items-center gap-1">
               <Gamepad2 className="w-3 h-3" /> 游戏时长
+              {activeSegment && !activeSegment.end_at && activeSegment.phase === 'GAME' && (
+                <span className="w-1.5 h-1.5 rounded-full bg-current ot-live-dot ml-auto" />
+              )}
             </div>
             <div className="font-mono text-lg font-bold tabular-nums text-ink mt-0.5">
               {formatHMS(liveTimers.gameSec)}
             </div>
           </div>
           <div
-            className={`p-2.5 rounded-xl border transition ${
+            className={`p-2.5 rounded-xl border transition-all duration-200 ${
               activeSegment?.phase === 'STUDY' ? 'bg-brand-soft border-brand-border shadow-sm' : 'ot-card'
             }`}
           >
             <div className="text-[10px] text-success-text flex items-center gap-1">
               <BookOpen className="w-3 h-3" /> 学习时长
+              {activeSegment && !activeSegment.end_at && activeSegment.phase === 'STUDY' && (
+                <span className="w-1.5 h-1.5 rounded-full bg-current ot-live-dot ml-auto" />
+              )}
             </div>
             <div className="font-mono text-lg font-bold tabular-nums text-ink mt-0.5">
               {formatHMS(liveTimers.studySec)}

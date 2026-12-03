@@ -1,5 +1,6 @@
 import { BookOpen, Gamepad2, Play } from 'lucide-react'
 import type { Phase } from '../types'
+import { SegmentedControl } from './SegmentedControl'
 
 interface StandbyViewProps {
   phase: Phase
@@ -25,30 +26,30 @@ export function StandbyView({
   return (
     <div className="flex-1 p-3.5 flex flex-col justify-between gap-3 overflow-y-auto">
       <div className="space-y-3">
-        <div className="ot-segment-track grid grid-cols-2 gap-1.5 p-1 rounded-xl">
-          <button
-            onClick={() => onSelectPhase('STUDY')}
-            className={`py-2 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 ${
-              phase === 'STUDY' || isOffline ? 'ot-segment-tab-active' : 'ot-segment-tab'
-            }`}
-          >
-            <BookOpen className="w-3.5 h-3.5" /> 学习
-          </button>
-          <button
-            onClick={() => !isOffline && onSelectPhase('GAME')}
-            disabled={isOffline}
-            className={`py-2 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 ${
-              !isOffline && phase === 'GAME'
-                ? 'ot-segment-tab-active'
-                : isOffline
-                  ? 'text-ink-muted cursor-not-allowed'
-                  : 'ot-segment-tab'
-            }`}
-            title={isOffline ? '外出离线模式仅记录学习时长' : '开始游戏计时'}
-          >
-            <Gamepad2 className="w-3.5 h-3.5" /> 游戏
-          </button>
-        </div>
+        <SegmentedControl<Phase>
+          value={isOffline ? 'STUDY' : phase}
+          onChange={onSelectPhase}
+          options={[
+            {
+              value: 'STUDY',
+              label: (
+                <>
+                  <BookOpen className="w-3.5 h-3.5" /> 学习
+                </>
+              ),
+            },
+            {
+              value: 'GAME',
+              disabled: isOffline,
+              title: isOffline ? '外出离线模式仅记录学习时长' : '开始游戏计时',
+              label: (
+                <>
+                  <Gamepad2 className="w-3.5 h-3.5" /> 游戏
+                </>
+              ),
+            },
+          ]}
+        />
 
         <div className="space-y-1.5">
           <input
