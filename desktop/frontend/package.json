@@ -9,9 +9,11 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@ncdai/react-wheel-picker": "^1.2.3",
     "@wailsio/runtime": "latest",
     "lucide-react": "^0.468.0",
     "react": "^19.0.0",
+    "react-countdown-circle-timer": "^3.2.1",
     "react-dom": "^19.0.0"
   },
   "devDependencies": {

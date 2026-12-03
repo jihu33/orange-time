@@ -10,17 +10,30 @@ import { StandbyView } from './components/StandbyView'
 import { useLiveTimers } from './hooks/useLiveTimers'
 import { useTheme } from './hooks/useTheme'
 import type { ClientConfig, Phase, ViewState } from './types'
+import { getTimerMuted, playTimerChime, setTimerMuted } from './utils/chime'
+import {
+  getSavedStudyMinutes,
+  resolveEventStudyTarget,
+  saveStudyMinutes,
+  setEventStudyTarget,
+} from './utils/studyTarget'
 
 export default function App() {
   const { theme, toggleTheme } = useTheme()
   const [state, setState] = useState<ViewState | null>(null)
   const [phase, setPhase] = useState<Phase>('STUDY')
+  const [studyMinutes, setStudyMinutes] = useState<number>(() => getSavedStudyMinutes())
+  const [activeTargetSec, setActiveTargetSec] = useState<number>(() => getSavedStudyMinutes() * 60)
+  const [muted, setMuted] = useState<boolean>(() => getTimerMuted())
+  const [overtimeAlertVisible, setOvertimeAlertVisible] = useState(false)
   const [titleInput, setTitleInput] = useState('')
   const [compact, setCompact] = useState(false)
   const [isMorphing, setIsMorphing] = useState(false)
   const [showSettings, setShowSettings] = useState(false)
   const [busy, setBusy] = useState(false)
   const morphTimerRef = useRef<number | null>(null)
+  const pendingStartTargetSecRef = useRef<number | null>(null)
+  const lastChimedKeyRef = useRef<string | null>(null)
 
   useEffect(() => {
     let mounted = true
@@ -45,11 +58,47 @@ export default function App() {
     }
   }, [])
 
-  const liveTimers = useLiveTimers(
-    state?.active_event ?? null,
-    state?.active_segment ?? null,
-    state?.server_time_offset_ms ?? 0,
+  const activeEvent = state?.active_event ?? null
+  const activeSeg = state?.active_segment ?? null
+  const highPrecisionStopwatch = Boolean(
+    !compact && !showSettings && activeSeg && !activeSeg.end_at && activeSeg.phase === 'GAME',
   )
+
+  const liveTimers = useLiveTimers(
+    activeEvent,
+    activeSeg,
+    state?.server_time_offset_ms ?? 0,
+    highPrecisionStopwatch,
+  )
+
+  // Resolve or bind the study countdown target whenever activeEvent changes
+  useEffect(() => {
+    if (!activeEvent) {
+      setOvertimeAlertVisible(false)
+      lastChimedKeyRef.current = null
+      return
+    }
+    if (pendingStartTargetSecRef.current !== null) {
+      const target = pendingStartTargetSecRef.current
+      pendingStartTargetSecRef.current = null
+      setEventStudyTarget(activeEvent.id, target)
+      setActiveTargetSec(target)
+      return
+    }
+    const resolved = resolveEventStudyTarget(activeEvent.id, activeEvent.total_game_sec, studyMinutes)
+    setActiveTargetSec(resolved)
+  }, [activeEvent?.id]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Trigger iPhone-style chime once when Study Timer crosses 00:00
+  useEffect(() => {
+    if (!activeEvent || !activeSeg || activeSeg.end_at || activeSeg.phase !== 'STUDY') return
+    if (liveTimers.studySec < activeTargetSec) return
+    const key = `${activeEvent.id}:${activeTargetSec}`
+    if (lastChimedKeyRef.current === key) return
+    lastChimedKeyRef.current = key
+    setOvertimeAlertVisible(true)
+    playTimerChime()
+  }, [activeEvent?.id, activeSeg?.id, activeSeg?.phase, activeSeg?.end_at, liveTimers.studySec, activeTargetSec])
 
   const handleToggleCompact = useCallback(
     (nextCompact: boolean) => {
@@ -82,8 +131,6 @@ export default function App() {
     )
   }
 
-  const activeEvent = state.active_event
-  const activeSeg = state.active_segment
   const isOffline = state.offline_study_only
   const successCount = (state.today_events || []).filter((e) => e.status === 'SUCCESS').length
   const failedCount = (state.today_events || []).filter((e) => e.status === 'FAILED').length
@@ -104,9 +151,35 @@ export default function App() {
     }
   }
 
+  function handleChangeStudyMinutes(mins: number) {
+    setStudyMinutes(mins)
+    saveStudyMinutes(mins)
+  }
+
+  function handleToggleMute() {
+    setMuted((prev) => {
+      const next = !prev
+      setTimerMuted(next)
+      return next
+    })
+  }
+
+  function handleOverrideStudyMinutes(mins: number) {
+    if (!activeEvent) return
+    const nextTarget = liveTimers.studySec + mins * 60
+    setEventStudyTarget(activeEvent.id, nextTarget)
+    setActiveTargetSec(nextTarget)
+    setOvertimeAlertVisible(false)
+  }
+
   function handleStartNew() {
     const targetPhase: Phase = isOffline ? 'STUDY' : phase
     const trimmed = titleInput.trim() || (targetPhase === 'GAME' ? '游戏时间' : '专注学习')
+    if (targetPhase === 'STUDY') {
+      pendingStartTargetSecRef.current = studyMinutes * 60
+    } else {
+      pendingStartTargetSecRef.current = null
+    }
     runAction(async () => {
       await bridge.startEvent(
         targetPhase,
@@ -121,6 +194,15 @@ export default function App() {
     if (!activeEvent) return
     const finalPhase: Phase = isOffline ? 'STUDY' : targetPhase
     const trimmed = titleInput.trim()
+
+    // When switching from Game Stopwatch to Study Timer, default target to the exact Game debt
+    if (finalPhase === 'STUDY' && liveTimers.gameSec > liveTimers.studySec) {
+      const debtTarget = Math.max(liveTimers.gameSec, liveTimers.studySec + 60)
+      setEventStudyTarget(activeEvent.id, debtTarget)
+      setActiveTargetSec(debtTarget)
+      setOvertimeAlertVisible(false)
+    }
+
     runAction(async () => {
       await bridge.relayEvent(
         activeEvent.id,
@@ -145,6 +227,7 @@ export default function App() {
         activeEvent={activeEvent}
         activeSegment={activeSeg}
         liveTimers={liveTimers}
+        studyTargetSec={activeTargetSec}
         remainingStudyNeeded={remainingStudyNeeded}
         isOffline={isOffline}
         isMorphing={isMorphing}
@@ -198,8 +281,10 @@ export default function App() {
             isOffline={isOffline}
             titleInput={titleInput}
             recentChips={recentChips}
+            studyMinutes={studyMinutes}
             busy={busy}
             onSelectPhase={setPhase}
+            onChangeStudyMinutes={handleChangeStudyMinutes}
             onChangeTitle={setTitleInput}
             onStart={handleStartNew}
           />
@@ -208,13 +293,19 @@ export default function App() {
             activeEvent={activeEvent}
             activeSegment={activeSeg}
             liveTimers={liveTimers}
+            studyTargetSec={activeTargetSec}
             remainingStudyNeeded={remainingStudyNeeded}
             isCompliantNow={isCompliantNow}
             isOwnedByMe={state.is_owned_by_me}
             activeOwnerName={activeOwnerName}
             isOffline={isOffline}
+            theme={theme}
+            muted={muted}
+            overtimeAlertVisible={overtimeAlertVisible}
             titleInput={titleInput}
             busy={busy}
+            onToggleMute={handleToggleMute}
+            onOverrideStudyMinutes={handleOverrideStudyMinutes}
             onChangeTitle={setTitleInput}
             onPause={() => runAction(() => bridge.pauseEvent())}
             onRelay={handleRelay}
