@@ -20,6 +20,10 @@
 }
 
 :root {
+  --ot-ease-apple: cubic-bezier(0.32, 0.72, 0, 1);
+  --ot-ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ot-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+
   --ot-bg-base: #fffbf5;
   --ot-bg-surface: #ffffff;
   --ot-bg-subtle: #fff3e6;
@@ -125,10 +129,13 @@
     background-color: var(--ot-brand);
     color: var(--ot-brand-fg);
     font-weight: 600;
-    transition: background-color 150ms ease, opacity 150ms ease;
+    transition: background-color 150ms ease, opacity 150ms ease, transform 140ms var(--ot-ease-out), box-shadow 150ms ease;
   }
   .ot-btn-primary:hover:not(:disabled) {
     background-color: var(--ot-brand-hover);
+  }
+  .ot-btn-primary:active:not(:disabled) {
+    transform: scale(0.97);
   }
   .ot-btn-primary:disabled {
     opacity: 0.55;
@@ -139,10 +146,13 @@
     background-color: var(--ot-bg-subtle);
     color: var(--ot-text-primary);
     border: 1px solid var(--ot-border);
-    transition: background-color 150ms ease, border-color 150ms ease;
+    transition: background-color 150ms ease, border-color 150ms ease, transform 140ms var(--ot-ease-out);
   }
   .ot-btn-secondary:hover:not(:disabled) {
     background-color: var(--ot-bg-hover);
+  }
+  .ot-btn-secondary:active:not(:disabled) {
+    transform: scale(0.97);
   }
 
   .ot-btn-outline {
@@ -150,10 +160,13 @@
     color: var(--ot-brand-text);
     border: 1px solid var(--ot-brand-border);
     font-weight: 500;
-    transition: opacity 150ms ease, background-color 150ms ease;
+    transition: opacity 150ms ease, background-color 150ms ease, transform 140ms var(--ot-ease-out);
   }
   .ot-btn-outline:hover:not(:disabled) {
     opacity: 0.9;
+  }
+  .ot-btn-outline:active:not(:disabled) {
+    transform: scale(0.97);
   }
 
   .ot-input {
@@ -161,7 +174,7 @@
     background-color: var(--ot-bg-surface);
     color: var(--ot-text-primary);
     border: 1px solid var(--ot-border);
-    transition: border-color 150ms ease, box-shadow 150ms ease;
+    transition: border-color 160ms ease, box-shadow 160ms ease, background-color 160ms ease;
   }
   .ot-input::placeholder {
     color: var(--ot-text-muted);
@@ -178,19 +191,45 @@
   }
 
   .ot-segment-track {
+    position: relative;
     background-color: var(--ot-bg-subtle);
     border: 1px solid var(--ot-border);
   }
 
+  .ot-segment-indicator {
+    position: absolute;
+    top: 2px;
+    bottom: 2px;
+    left: 2px;
+    border-radius: 0.5rem;
+    background-color: var(--ot-bg-surface);
+    border: 1px solid var(--ot-border);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+    transition: transform 240ms var(--ot-ease-apple);
+    pointer-events: none;
+  }
+  .dark .ot-segment-indicator {
+    background-color: var(--ot-brand-soft);
+    border-color: var(--ot-brand-border);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.28);
+  }
+
   .ot-segment-tab {
+    position: relative;
+    z-index: 1;
     color: var(--ot-text-secondary);
-    transition: all 150ms ease;
+    transition: color 180ms ease, transform 120ms var(--ot-ease-out);
   }
   .ot-segment-tab:hover:not(:disabled) {
     color: var(--ot-text-primary);
   }
+  .ot-segment-tab:active:not(:disabled) {
+    transform: scale(0.96);
+  }
 
   .ot-segment-tab-active {
+    position: relative;
+    z-index: 1;
     background-color: var(--ot-bg-surface);
     color: var(--ot-brand-text);
     border: 1px solid var(--ot-border);
@@ -203,14 +242,182 @@
 
   .ot-icon-btn {
     color: var(--ot-text-secondary);
-    transition: background-color 150ms ease, color 150ms ease;
+    transition: background-color 150ms ease, color 150ms ease, transform 130ms var(--ot-ease-spring);
   }
   .ot-icon-btn:hover {
     background-color: var(--ot-bg-hover);
     color: var(--ot-brand-text);
   }
+  .ot-icon-btn:active {
+    transform: scale(0.9);
+  }
   .ot-icon-btn-active {
     background-color: var(--ot-brand-soft);
     color: var(--ot-brand-text);
+    transition: background-color 150ms ease, color 150ms ease, transform 130ms var(--ot-ease-spring);
+  }
+  .ot-icon-btn-active:active {
+    transform: scale(0.9);
+  }
+
+  /* macOS elastic toggle switch */
+  .ot-switch {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    height: 1.25rem;
+    width: 2.25rem;
+    flex-shrink: 0;
+    cursor: pointer;
+    border-radius: 9999px;
+    padding: 2px;
+    background-color: var(--ot-border-strong);
+    transition: background-color 220ms var(--ot-ease-apple);
+  }
+  .ot-switch[aria-checked="true"] {
+    background-color: var(--ot-brand);
+  }
+  .ot-switch-thumb {
+    display: inline-block;
+    height: 1rem;
+    width: 1rem;
+    border-radius: 9999px;
+    background-color: #ffffff;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.22);
+    transform: translateX(0);
+    transition: transform 240ms var(--ot-ease-spring), width 140ms var(--ot-ease-apple);
+  }
+  .ot-switch[aria-checked="true"] .ot-switch-thumb {
+    transform: translateX(1rem);
+  }
+  .ot-switch:active .ot-switch-thumb {
+    width: 1.2rem;
+  }
+  .ot-switch[aria-checked="true"]:active .ot-switch-thumb {
+    transform: translateX(0.8rem);
+  }
+
+  /* macOS smooth disclosure accordion */
+  .ot-accordion {
+    display: grid;
+    grid-template-rows: 0fr;
+    opacity: 0;
+    transition: grid-template-rows 240ms var(--ot-ease-apple), opacity 200ms ease;
+  }
+  .ot-accordion[data-open="true"] {
+    grid-template-rows: 1fr;
+    opacity: 1;
+  }
+  .ot-accordion > div {
+    overflow: hidden;
+  }
+}
+
+@keyframes ot-view-enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes ot-slide-down {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes ot-backdrop-enter {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes ot-modal-enter {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes ot-icon-pop {
+  from {
+    opacity: 0;
+    transform: rotate(-45deg) scale(0.7);
+  }
+  to {
+    opacity: 1;
+    transform: rotate(0deg) scale(1);
+  }
+}
+
+@keyframes ot-live-pulse {
+  0%, 100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.45;
+    transform: scale(0.75);
+  }
+}
+
+.ot-view-enter {
+  animation: ot-view-enter 220ms var(--ot-ease-out) both;
+}
+
+.ot-slide-down {
+  animation: ot-slide-down 190ms var(--ot-ease-out) both;
+}
+
+.ot-modal-backdrop {
+  animation: ot-backdrop-enter 180ms ease-out both;
+}
+
+.ot-modal-panel {
+  animation: ot-modal-enter 230ms var(--ot-ease-apple) both;
+}
+
+.ot-icon-pop {
+  animation: ot-icon-pop 240ms var(--ot-ease-spring) both;
+}
+
+.ot-live-dot {
+  animation: ot-live-pulse 1.8s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ot-view-enter,
+  .ot-slide-down,
+  .ot-modal-backdrop,
+  .ot-modal-panel,
+  .ot-icon-pop,
+  .ot-live-dot {
+    animation: none !important;
+  }
+  .ot-btn-primary,
+  .ot-btn-secondary,
+  .ot-btn-outline,
+  .ot-icon-btn,
+  .ot-segment-indicator,
+  .ot-switch,
+  .ot-switch-thumb,
+  .ot-accordion {
+    transition: none !important;
   }
 }
