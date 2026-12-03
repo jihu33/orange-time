@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
+	"github.com/wailsapp/wails/v3/pkg/events"
 
 	"orange-time/desktop/internal/appservice"
 	"orange-time/desktop/internal/engine"
@@ -30,6 +31,7 @@ const (
 	expandedHeight = 600
 	compactWidth   = 260
 	compactHeight  = 58
+	topRightMargin = 20
 )
 
 func main() {
@@ -68,12 +70,43 @@ func main() {
 		if mainWin == nil {
 			return
 		}
+		screen, _ := mainWin.GetScreen()
+		relX, relY := mainWin.RelativePosition()
+		oldW, _ := mainWin.Size()
+
+		var newW, newH int
 		if compact {
+			newW, newH = compactWidth, compactHeight
 			mainWin.SetMinSize(compactWidth, compactHeight)
 			mainWin.SetSize(compactWidth, compactHeight)
 		} else {
+			newW, newH = expandedWidth, expandedHeight
 			mainWin.SetMinSize(320, expandedHeight)
 			mainWin.SetSize(expandedWidth, expandedHeight)
+		}
+
+		// Keep right-edge anchored when widget sits on the right half of the screen
+		if screen != nil && screen.WorkArea.Width > 0 && oldW > 0 {
+			nextX := relX
+			if relX+oldW/2 > screen.WorkArea.Width/2 {
+				nextX = relX + (oldW - newW)
+			}
+			maxX := screen.WorkArea.Width - newW
+			if nextX > maxX {
+				nextX = maxX
+			}
+			if nextX < 0 {
+				nextX = 0
+			}
+			nextY := relY
+			maxY := screen.WorkArea.Height - newH
+			if nextY > maxY {
+				nextY = maxY
+			}
+			if nextY < 0 {
+				nextY = 0
+			}
+			mainWin.SetRelativePosition(nextX, nextY)
 		}
 	}
 
@@ -116,6 +149,7 @@ func main() {
 		Height:           expandedHeight,
 		MinWidth:         compactWidth,
 		MinHeight:        compactHeight,
+		Hidden:           true,
 		AlwaysOnTop:      true,
 		Frameless:        true,
 		BackgroundType:   application.BackgroundTypeTransparent,
@@ -128,6 +162,21 @@ func main() {
 		Windows: application.WindowsWindow{
 			BackdropType: application.None,
 		},
+	})
+
+	app.Event.OnApplicationEvent(events.Common.ApplicationStarted, func(_ *application.ApplicationEvent) {
+		screen, err := mainWin.GetScreen()
+		if err != nil || screen == nil {
+			screen = app.Screen.GetPrimary()
+		}
+		if screen != nil && screen.WorkArea.Width > 0 {
+			x := screen.WorkArea.Width - expandedWidth - topRightMargin
+			if x < 0 {
+				x = 0
+			}
+			mainWin.SetRelativePosition(x, topRightMargin)
+		}
+		mainWin.Show()
 	})
 
 	// Native System Tray (Windows notification area & macOS Menu Bar)
