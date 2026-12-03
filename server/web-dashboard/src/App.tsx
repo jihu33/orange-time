@@ -134,10 +134,7 @@ export default function App() {
         <div className="ot-card w-full max-w-sm rounded-2xl p-6 space-y-4 shadow-xl">
           <div className="flex items-center gap-3">
             <img src="/favicon.png" alt="Orange-Time" className="w-10 h-10 rounded-xl border border-line" />
-            <div>
-              <h1 className="text-base font-bold text-ink">Orange-Time 访问验证</h1>
-              <p className="text-xs text-ink-secondary">服务端已开启 API Token 鉴权</p>
-            </div>
+            <h1 className="text-base font-bold text-ink">Orange-Time</h1>
           </div>
 
           {authError && (
@@ -147,20 +144,20 @@ export default function App() {
           )}
 
           <label className="block space-y-1.5 text-xs">
-            <span className="text-ink-secondary">API Token</span>
+            <span className="text-ink-secondary">Token</span>
             <input
               type="password"
               autoFocus
               value={tokenInput}
               onChange={(e) => setTokenInput(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && handleApplyToken()}
-              placeholder="请输入服务端配置的 API_TOKEN"
+              placeholder="API Token"
               className="ot-input px-3 py-2 rounded-xl text-sm font-mono"
             />
           </label>
 
           <button onClick={handleApplyToken} className="ot-btn-primary w-full py-2.5 rounded-xl text-sm shadow-sm">
-            验证并进入账本
+            进入
           </button>
         </div>
       </div>
@@ -174,12 +171,8 @@ export default function App() {
           <div className="flex items-center gap-3">
             <img src="/favicon.png" alt="Orange-Time" className="w-9 h-9 rounded-xl shadow-sm border border-line" />
             <div>
-              <h1 className="text-base font-bold tracking-tight text-ink">Orange-Time 每日时间账本</h1>
-              <p className="text-xs text-ink-secondary">
-                当前作息日：{report?.day.day_date || '...'} · 分界点{' '}
-                {String(report?.settings.cutoff_hour ?? 4).padStart(2, '0')}:
-                {String(report?.settings.cutoff_minute ?? 0).padStart(2, '0')}（严格一刀切）
-              </p>
+              <h1 className="text-base font-bold tracking-tight text-ink">Orange-Time</h1>
+              <p className="text-xs text-ink-secondary font-mono">{report?.day.day_date || '...'}</p>
             </div>
           </div>
 
@@ -187,7 +180,7 @@ export default function App() {
             <button
               onClick={toggleTheme}
               className="ot-btn-secondary p-2 rounded-lg"
-              title={theme === 'light' ? '切换到暗色模式' : '切换到明亮模式'}
+              title={theme === 'light' ? '暗色' : '明亮'}
             >
               <span key={theme} className="inline-flex ot-icon-pop">
                 {theme === 'light' ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4 text-brand-text" />}
@@ -199,7 +192,7 @@ export default function App() {
                 setShowTokenModal(true)
               }}
               className="ot-btn-secondary p-2 rounded-lg"
-              title="配置 API Token"
+              title="Token"
             >
               <KeyRound className="w-4 h-4" />
             </button>
@@ -207,13 +200,13 @@ export default function App() {
               onClick={() => setShowIPhoneModal(true)}
               className="ot-btn-secondary px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5"
             >
-              <Upload className="w-3.5 h-3.5 text-brand" /> 导入 iPhone 文本
+              <Upload className="w-3.5 h-3.5 text-brand" /> 导入
             </button>
             <button
               onClick={() => setShowSettings(true)}
               className="ot-btn-secondary px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5"
             >
-              <Settings className="w-3.5 h-3.5" /> 规则设置
+              <Settings className="w-3.5 h-3.5" /> 设置
             </button>
             <button onClick={refresh} className="ot-btn-secondary p-2 rounded-lg" title="刷新">
               <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
@@ -250,9 +243,7 @@ export default function App() {
         />
 
         <section className="flex items-center gap-2 overflow-x-auto pb-1">
-          <div className="flex items-center gap-1.5 text-xs text-ink-secondary shrink-0 pr-1">
-            <Calendar className="w-4 h-4" /> 近 30 天快捷切换：
-          </div>
+          <Calendar className="w-4 h-4 text-ink-secondary shrink-0" />
           {calendar.slice(0, 30).map((c) => {
             const active = report?.day.day_date === c.day_date
             return (
@@ -292,24 +283,22 @@ export default function App() {
       )}
 
       {showTokenModal && (
-        <Modal title="配置 API Token" onClose={() => setShowTokenModal(false)}>
-          <label className="block space-y-1.5 text-xs">
-            <span className="text-ink-secondary">服务端 API_TOKEN（留空则清除本地保存的 Token）</span>
-            <input
-              type="password"
-              autoFocus
-              value={tokenInput}
-              onChange={(e) => setTokenInput(e.target.value)}
-              onKeyDown={(e) => e.key === 'Enter' && handleApplyToken()}
-              className="ot-input px-3 py-2 rounded-xl text-sm font-mono"
-            />
-          </label>
+        <Modal title="API Token" onClose={() => setShowTokenModal(false)}>
+          <input
+            type="password"
+            autoFocus
+            value={tokenInput}
+            onChange={(e) => setTokenInput(e.target.value)}
+            onKeyDown={(e) => e.key === 'Enter' && handleApplyToken()}
+            placeholder="Token"
+            className="ot-input px-3 py-2 rounded-xl text-sm font-mono"
+          />
           <div className="flex justify-end gap-2">
             <button onClick={() => setShowTokenModal(false)} className="ot-btn-secondary px-4 py-2 rounded-xl text-sm">
               取消
             </button>
             <button onClick={handleApplyToken} className="ot-btn-primary px-4 py-2 rounded-xl text-sm shadow-sm">
-              保存并刷新
+              保存
             </button>
           </div>
         </Modal>

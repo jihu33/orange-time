@@ -110,7 +110,7 @@ export function ActivityHeatmap({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-sm font-semibold text-ink flex items-center gap-2">
           <Flame className="w-4 h-4 text-brand" />
-          年度自律热力图（点击任意日期查看当日账本）
+          年度热力图
         </h2>
 
         <div

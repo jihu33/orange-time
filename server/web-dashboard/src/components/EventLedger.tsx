@@ -21,26 +21,23 @@ export function EventLedger({ day, events }: EventLedgerProps) {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-sm font-semibold text-ink flex items-center gap-2">
           <CheckCircle2 className="w-4 h-4 text-success-text" />
-          当日自律事件账本（以事件为单位 · 1:1 成败判定）
+          事件记录
         </h2>
         <div className="flex flex-wrap items-center gap-3 text-xs">
           <span className="text-success-text">
-            📖 总学习 <strong className="font-mono">{formatHMChinese(totalStudySec)}</strong>
+            📖 <strong className="font-mono">{formatHMChinese(totalStudySec)}</strong>
           </span>
           <span className="text-brand-text">
-            🎮 总游戏 <strong className="font-mono">{formatHMChinese(totalGameSec)}</strong>
+            🎮 <strong className="font-mono">{formatHMChinese(totalGameSec)}</strong>
           </span>
-          <span className="ot-card px-2.5 py-0.5 rounded-full text-ink-secondary">
-            事件达标率 <strong className="text-ink font-mono">{passRate}%</strong>（✅{' '}
-            {day?.success_event_count || 0} / ❌ {day?.failed_event_count || 0}）
+          <span className="ot-card px-2.5 py-0.5 rounded-full text-ink-secondary font-mono">
+            {passRate}% · ✅{day?.success_event_count || 0} ❌{day?.failed_event_count || 0}
           </span>
         </div>
       </div>
 
       {events.length === 0 ? (
-        <div className="ot-card p-8 rounded-2xl text-center text-sm text-ink-secondary">
-          当日尚未记录任何学习或游戏事件
-        </div>
+        <div className="ot-card p-8 rounded-2xl text-center text-sm text-ink-secondary">暂无记录</div>
       ) : (
         <div className="space-y-2.5">
           {events.map(({ event: ev, segments }) => {
@@ -78,9 +75,9 @@ export function EventLedger({ day, events }: EventLedgerProps) {
                       </span>
                     </div>
                     <div className="text-xs text-ink-secondary font-mono">
-                      创建于 {formatClock(ev.created_at)}
-                      {ev.closed_at && ` · 完结于 ${formatClock(ev.closed_at)}`}
-                      {ev.close_trigger === 'HARD_CUTOFF' && ' · 作息分界点一刀切结算'}
+                      {formatClock(ev.created_at)}
+                      {ev.closed_at && ` ~ ${formatClock(ev.closed_at)}`}
+                      {ev.close_trigger === 'HARD_CUTOFF' && ' · 自动结算'}
                     </div>
                   </div>
 
@@ -113,7 +110,6 @@ export function EventLedger({ day, events }: EventLedgerProps) {
                   <div className="ot-accordion" data-open={isExpanded}>
                     <div>
                       <div className="px-4 pb-4 pt-2 border-t border-line bg-subtle/60 space-y-1.5">
-                        <div className="text-[11px] font-medium text-ink-secondary mb-1">跨设备计时切片明细</div>
                         {segments.map((seg) => (
                           <div
                             key={seg.id}

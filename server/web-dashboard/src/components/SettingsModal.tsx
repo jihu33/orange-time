@@ -23,10 +23,10 @@ export function SettingsModal({ initialSettings, onClose, onSave }: SettingsModa
   }
 
   return (
-    <Modal title="全局作息与防挂机规则" onClose={onClose}>
+    <Modal title="规则设置" onClose={onClose}>
       <div className="grid grid-cols-2 gap-3 text-sm">
         <label className="space-y-1">
-          <span className="text-xs text-ink-secondary">每日分界小时 (0~23)</span>
+          <span className="text-xs text-ink-secondary">分界小时</span>
           <input
             type="number"
             min={0}
@@ -37,7 +37,7 @@ export function SettingsModal({ initialSettings, onClose, onSave }: SettingsModa
           />
         </label>
         <label className="space-y-1">
-          <span className="text-xs text-ink-secondary">每日分界分钟 (0~59)</span>
+          <span className="text-xs text-ink-secondary">分界分钟</span>
           <input
             type="number"
             min={0}
@@ -49,7 +49,7 @@ export function SettingsModal({ initialSettings, onClose, onSave }: SettingsModa
         </label>
       </div>
       <label className="block space-y-1 text-sm">
-        <span className="text-xs text-ink-secondary">防挂机自动暂停阈值（推荐 15~20 分钟）</span>
+        <span className="text-xs text-ink-secondary">自动暂停（分钟）</span>
         <input
           type="number"
           min={5}
@@ -64,7 +64,7 @@ export function SettingsModal({ initialSettings, onClose, onSave }: SettingsModa
           取消
         </button>
         <button onClick={handleSubmit} disabled={saving} className="ot-btn-primary px-4 py-2 rounded-xl text-sm shadow-sm">
-          {saving ? '保存中...' : '保存生效'}
+          {saving ? '保存中...' : '保存'}
         </button>
       </div>
     </Modal>
