@@ -113,19 +113,35 @@ export function ActivityHeatmap({
           年度自律热力图（点击任意日期查看当日账本）
         </h2>
 
-        <div className="ot-segment-track flex gap-1 p-0.5 rounded-lg">
-          {METRIC_OPTIONS.map((opt) => (
-            <button
-              key={opt.id}
-              type="button"
-              onClick={() => setMetric(opt.id)}
-              className={`px-2.5 py-1 rounded-md text-xs font-medium ${
-                metric === opt.id ? 'ot-segment-tab-active' : 'ot-segment-tab'
-              }`}
-            >
-              {opt.label}
-            </button>
-          ))}
+        <div
+          className="ot-segment-track grid grid-cols-3 p-0.5 rounded-lg"
+          role="tablist"
+        >
+          <div
+            aria-hidden="true"
+            className="ot-segment-indicator !rounded-md"
+            style={{
+              width: `calc((100% - 4px) / ${METRIC_OPTIONS.length})`,
+              transform: `translateX(${Math.max(0, METRIC_OPTIONS.findIndex((o) => o.id === metric)) * 100}%)`,
+            }}
+          />
+          {METRIC_OPTIONS.map((opt) => {
+            const active = metric === opt.id
+            return (
+              <button
+                key={opt.id}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => setMetric(opt.id)}
+                className={`ot-segment-tab px-2.5 py-1 rounded-md text-xs font-medium whitespace-nowrap ${
+                  active ? '!text-brand-text' : ''
+                }`}
+              >
+                {opt.label}
+              </button>
+            )
+          })}
         </div>
       </div>
 

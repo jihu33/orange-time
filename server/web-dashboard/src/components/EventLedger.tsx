@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { BookOpen, CheckCircle2, ChevronDown, ChevronUp, Gamepad2, XCircle } from 'lucide-react'
+import { BookOpen, CheckCircle2, ChevronDown, Gamepad2, XCircle } from 'lucide-react'
 import { eventKindLabel, formatClock, formatHMChinese, formatHMS } from '../../../../shared/ui/format'
 import type { EventWithSegments, LogicalDay } from '../../../../shared/ui/types'
 
@@ -101,45 +101,49 @@ export function EventLedger({ day, events }: EventLedgerProps) {
                         <div className="font-mono text-sm font-bold text-ink">{formatHMS(ev.total_study_sec)}</div>
                       </div>
                     )}
-                    {isExpanded ? (
-                      <ChevronUp className="w-4 h-4 text-ink-muted" />
-                    ) : (
-                      <ChevronDown className="w-4 h-4 text-ink-muted" />
-                    )}
+                    <ChevronDown
+                      className={`w-4 h-4 text-ink-muted transition-transform duration-200 ${
+                        isExpanded ? 'rotate-180' : ''
+                      }`}
+                    />
                   </div>
                 </button>
 
-                {isExpanded && segments && segments.length > 0 && (
-                  <div className="px-4 pb-4 pt-2 border-t border-line bg-subtle/60 space-y-1.5">
-                    <div className="text-[11px] font-medium text-ink-secondary mb-1">跨设备计时切片明细</div>
-                    {segments.map((seg) => (
-                      <div
-                        key={seg.id}
-                        className="ot-card flex flex-wrap items-center justify-between gap-2 text-xs py-1.5 px-2.5 rounded-lg"
-                      >
-                        <div className="flex items-center gap-2">
-                          <span
-                            className={`font-semibold ${
-                              seg.phase === 'GAME' ? 'text-brand-text' : 'text-success-text'
-                            }`}
+                {segments && segments.length > 0 && (
+                  <div className="ot-accordion" data-open={isExpanded}>
+                    <div>
+                      <div className="px-4 pb-4 pt-2 border-t border-line bg-subtle/60 space-y-1.5">
+                        <div className="text-[11px] font-medium text-ink-secondary mb-1">跨设备计时切片明细</div>
+                        {segments.map((seg) => (
+                          <div
+                            key={seg.id}
+                            className="ot-card flex flex-wrap items-center justify-between gap-2 text-xs py-1.5 px-2.5 rounded-lg"
                           >
-                            {seg.phase === 'GAME' ? '🎮 游戏' : '📖 学习'}
-                          </span>
-                          <span className="text-ink">{seg.device_name || seg.device_id}</span>
-                          <span className="text-ink-muted font-mono">
-                            {formatClock(seg.start_at)} ~ {formatClock(seg.end_at)}
-                          </span>
-                        </div>
-                        <div className="flex items-center gap-2 font-mono">
-                          <span className="text-ink">{formatHMS(seg.duration_sec)}</span>
-                          {seg.stop_reason && (
-                            <span className="text-[10px] px-1.5 py-0.5 rounded bg-subtle text-ink-secondary">
-                              {seg.stop_reason}
-                            </span>
-                          )}
-                        </div>
+                            <div className="flex items-center gap-2">
+                              <span
+                                className={`font-semibold ${
+                                  seg.phase === 'GAME' ? 'text-brand-text' : 'text-success-text'
+                                }`}
+                              >
+                                {seg.phase === 'GAME' ? '🎮 游戏' : '📖 学习'}
+                              </span>
+                              <span className="text-ink">{seg.device_name || seg.device_id}</span>
+                              <span className="text-ink-muted font-mono">
+                                {formatClock(seg.start_at)} ~ {formatClock(seg.end_at)}
+                              </span>
+                            </div>
+                            <div className="flex items-center gap-2 font-mono">
+                              <span className="text-ink">{formatHMS(seg.duration_sec)}</span>
+                              {seg.stop_reason && (
+                                <span className="text-[10px] px-1.5 py-0.5 rounded bg-subtle text-ink-secondary">
+                                  {seg.stop_reason}
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                        ))}
                       </div>
-                    ))}
+                    </div>
                   </div>
                 )}
               </div>

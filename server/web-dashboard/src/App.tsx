@@ -189,7 +189,9 @@ export default function App() {
               className="ot-btn-secondary p-2 rounded-lg"
               title={theme === 'light' ? '切换到暗色模式' : '切换到明亮模式'}
             >
-              {theme === 'light' ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4 text-brand-text" />}
+              <span key={theme} className="inline-flex ot-icon-pop">
+                {theme === 'light' ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4 text-brand-text" />}
+              </span>
             </button>
             <button
               onClick={() => {
@@ -222,7 +224,7 @@ export default function App() {
 
       <main className="max-w-6xl mx-auto px-4 sm:px-6 py-6 space-y-6">
         {loadError && (
-          <div className="px-4 py-2.5 rounded-xl bg-danger-soft border border-danger-border text-sm text-danger-text flex items-center justify-between gap-2">
+          <div className="ot-slide-down px-4 py-2.5 rounded-xl bg-danger-soft border border-danger-border text-sm text-danger-text flex items-center justify-between gap-2">
             <span>{loadError}</span>
             <button onClick={refresh} className="text-xs font-semibold underline hover:opacity-80">
               重试
@@ -231,7 +233,7 @@ export default function App() {
         )}
 
         {toast && (
-          <div className="px-4 py-2.5 rounded-xl bg-brand-soft border border-brand-border text-sm text-brand-text flex items-center justify-between">
+          <div className="ot-slide-down px-4 py-2.5 rounded-xl bg-brand-soft border border-brand-border text-sm text-brand-text flex items-center justify-between">
             <span>{toast}</span>
             <button onClick={() => setToast(null)} className="text-xs hover:opacity-75">
               关闭

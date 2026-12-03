@@ -23,9 +23,9 @@ export function Modal({ title, onClose, children }: ModalProps) {
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose()
       }}
-      className="fixed inset-0 z-50 bg-black/45 backdrop-blur-sm flex items-center justify-center p-4"
+      className="ot-modal-backdrop fixed inset-0 z-50 bg-black/45 backdrop-blur-sm flex items-center justify-center p-4"
     >
-      <div className="ot-card w-full max-w-md rounded-2xl p-5 space-y-4 shadow-2xl">
+      <div className="ot-modal-panel ot-card w-full max-w-md rounded-2xl p-5 space-y-4 shadow-2xl">
         <h3 className="text-base font-bold text-ink">{title}</h3>
         {children}
       </div>
