@@ -20,12 +20,12 @@ interface StandbyViewProps {
 
 const HOUR_OPTIONS: WheelPickerOption<number>[] = Array.from({ length: 6 }, (_, i) => ({
   value: i,
-  label: `${i} 小时`,
+  label: `${i}h`,
 }))
 
 const MINUTE_OPTIONS: WheelPickerOption<number>[] = Array.from({ length: 60 }, (_, i) => ({
   value: i,
-  label: `${String(i).padStart(2, '0')} 分`,
+  label: `${String(i).padStart(2, '0')}m`,
 }))
 
 function formatTargetPreview(minutes: number): string {
@@ -75,17 +75,17 @@ export function StandbyView({
               value: 'STUDY',
               label: (
                 <>
-                  <Timer className="w-3.5 h-3.5" /> 学习 · 计时器
+                  <Timer className="w-3.5 h-3.5" /> 学习
                 </>
               ),
             },
             {
               value: 'GAME',
               disabled: isOffline,
-              title: isOffline ? '外出离线模式仅记录学习时长' : '启动游戏秒表',
+              title: isOffline ? '离线模式仅支持学习' : undefined,
               label: (
                 <>
-                  <Gamepad2 className="w-3.5 h-3.5" /> 游戏 · 秒表
+                  <Gamepad2 className="w-3.5 h-3.5" /> 游戏
                 </>
               ),
             },
@@ -93,13 +93,11 @@ export function StandbyView({
         />
 
         {isStudy ? (
-          <div className="ot-card rounded-2xl p-3 space-y-2.5">
-            <div className="text-center py-1">
-              <div className="text-[10px] uppercase tracking-wider text-ink-muted">学习倒计时</div>
-              <div className="font-mono text-4xl font-light tracking-tight tabular-nums text-ink mt-0.5">
+          <div className="ot-card rounded-2xl p-3.5 space-y-3">
+            <div className="text-center py-2">
+              <div className="font-mono text-4xl font-light tracking-tight tabular-nums text-ink">
                 {formatTargetPreview(studyMinutes)}
               </div>
-              <div className="text-[10px] text-ink-secondary mt-0.5">归零响铃提示，超额继续正计时</div>
             </div>
 
             <div className="grid grid-cols-5 gap-1">
@@ -124,10 +122,10 @@ export function StandbyView({
               <button
                 type="button"
                 onClick={() => setShowWheel((v) => !v)}
-                className={`py-1.5 rounded-lg text-[11px] font-medium flex items-center justify-center gap-0.5 transition-all ${
+                className={`py-1.5 rounded-lg text-[11px] font-medium flex items-center justify-center transition-all ${
                   showWheel || !isPreset ? 'ot-btn-outline shadow-xs' : 'ot-btn-secondary'
                 }`}
-                title="自定义滚轮选择时长"
+                title="自定义时长"
               >
                 <SlidersHorizontal className="w-3 h-3" />
               </button>
@@ -168,10 +166,8 @@ export function StandbyView({
             </div>
           </div>
         ) : (
-          <div className="ot-card rounded-2xl p-4 text-center space-y-1">
-            <div className="text-[10px] uppercase tracking-wider text-brand-text font-medium">iPhone 风格秒表</div>
+          <div className="ot-card rounded-2xl px-4 py-7 text-center">
             <div className="font-mono text-4xl font-light tracking-tight tabular-nums text-ink">00:00.00</div>
-            <div className="text-[11px] text-ink-secondary">正向记录游戏时长 · 结束后按 1:1 转学习倒计时补齐</div>
           </div>
         )}
 
@@ -181,9 +177,7 @@ export function StandbyView({
             value={titleInput}
             onChange={(e) => onChangeTitle(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && onStart()}
-            placeholder={
-              isStudy ? '输入学习事件（如 Go 并发、算法题）...' : '输入游戏名称（如 CS2、黑神话）...'
-            }
+            placeholder={isStudy ? '学习内容' : '游戏名称'}
             className="ot-input px-3 py-2 rounded-xl text-xs"
           />
           {recentChips.length > 0 && (
@@ -208,11 +202,7 @@ export function StandbyView({
         className="ot-btn-primary w-full py-3 rounded-xl text-sm flex items-center justify-center gap-2 shadow-sm"
       >
         <Play className="w-4 h-4 fill-current" />
-        {isOffline
-          ? `开始离线学习（${studyMinutes} 分钟）`
-          : isStudy
-            ? `开始学习计时器（${studyMinutes} 分钟）`
-            : '启动游戏秒表'}
+        开始
       </button>
     </div>
   )

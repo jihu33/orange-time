@@ -1,7 +1,6 @@
 import { CountdownCircleTimer } from 'react-countdown-circle-timer'
 import {
   AlertTriangle,
-  Bell,
   CheckCircle2,
   Gamepad2,
   Pause,
@@ -25,7 +24,6 @@ interface ActiveEventViewProps {
   isOffline: boolean
   theme: Theme
   muted: boolean
-  overtimeAlertVisible: boolean
   titleInput: string
   busy: boolean
   onToggleMute: () => void
@@ -57,7 +55,6 @@ export function ActiveEventView({
   isOffline,
   theme,
   muted,
-  overtimeAlertVisible,
   titleInput,
   busy,
   onToggleMute,
@@ -92,7 +89,7 @@ export function ActiveEventView({
               type="button"
               onClick={onToggleMute}
               className="ot-icon-btn p-1 rounded-md shrink-0"
-              title={muted ? '倒计时提醒已静音（点击开启提示音）' : '倒计时到点响铃（点击静音）'}
+              title={muted ? '开启提示音' : '静音'}
             >
               {muted ? <VolumeX className="w-3.5 h-3.5 text-ink-muted" /> : <Volume2 className="w-3.5 h-3.5" />}
             </button>
@@ -100,10 +97,9 @@ export function ActiveEventView({
         </div>
 
         {showStopwatch ? (
-          <div className="ot-card rounded-2xl px-4 py-8 flex flex-col items-center justify-center space-y-2.5">
-            <div className="inline-flex items-center gap-1.5 text-[11px] font-medium text-brand-text">
-              <Gamepad2 className="w-3.5 h-3.5" />
-              <span>游戏秒表</span>
+          <div className="ot-card rounded-2xl px-4 py-9 flex flex-col items-center justify-center space-y-2">
+            <div className="inline-flex items-center gap-1.5 text-brand-text">
+              <Gamepad2 className="w-4 h-4" />
               {isRunning && activeSegment?.phase === 'GAME' && (
                 <span className="w-1.5 h-1.5 rounded-full bg-current ot-live-dot" />
               )}
@@ -120,7 +116,7 @@ export function ActiveEventView({
                 isPlaying={isStudyPlaying}
                 duration={isOvertime ? 1 : Math.max(1, studyTargetSec)}
                 initialRemainingTime={isOvertime ? 1 : remainingCountdownSec}
-                size={176}
+                size={180}
                 strokeWidth={7}
                 trailColor={trailColor}
                 strokeLinecap="round"
@@ -134,14 +130,11 @@ export function ActiveEventView({
                 {() => (
                   <div className="flex flex-col items-center text-center px-2">
                     <div
-                      className={`inline-flex items-center gap-1 text-[10px] font-medium ${
+                      className={`inline-flex items-center gap-1 ${
                         isOvertime ? 'text-success-text' : 'text-brand-text'
                       }`}
                     >
-                      <Timer className="w-3 h-3" />
-                      <span>
-                        {isOvertime ? '超额正计时' : isRunning && activeSegment?.phase === 'STUDY' ? '学习倒计时' : '已暂停'}
-                      </span>
+                      <Timer className="w-3.5 h-3.5" />
                       {isRunning && activeSegment?.phase === 'STUDY' && (
                         <span className="w-1.5 h-1.5 rounded-full bg-current ot-live-dot" />
                       )}
@@ -158,13 +151,6 @@ export function ActiveEventView({
               </CountdownCircleTimer>
             </div>
 
-            {overtimeAlertVisible && isOvertime && (
-              <div className="ot-slide-down w-full px-2.5 py-1.5 rounded-lg bg-success-soft border border-success-border text-[11px] text-success-text flex items-center justify-center gap-1.5">
-                <Bell className="w-3 h-3 shrink-0" />
-                <span>目标已达成！正继续记录超额学习时长</span>
-              </div>
-            )}
-
             <div className="w-full grid grid-cols-4 gap-1">
               {STUDY_PRESET_MINUTES.map((m) => (
                 <button
@@ -172,7 +158,6 @@ export function ActiveEventView({
                   type="button"
                   onClick={() => onOverrideStudyMinutes(m)}
                   className="ot-btn-secondary py-1 rounded-lg text-[11px] font-mono font-medium"
-                  title={`从当前时刻起倒计时 ${m} 分钟`}
                 >
                   {m}m
                 </button>
@@ -184,7 +169,7 @@ export function ActiveEventView({
         {activeSegment && !isOwnedByMe && (
           <div className="px-2.5 py-1.5 rounded-lg bg-warning-soft border border-warning-border text-[11px] text-warning-text flex items-center gap-1.5">
             <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
-            <span>当前正由「{activeOwnerName}」计时，点击下方按钮可手动接管互斥锁</span>
+            <span>「{activeOwnerName}」计时中</span>
           </div>
         )}
 
@@ -193,7 +178,7 @@ export function ActiveEventView({
             type="text"
             value={titleInput}
             onChange={(e) => onChangeTitle(e.target.value)}
-            placeholder="接力/切换时可补充学习或游戏名称..."
+            placeholder="补充名称"
             className="ot-input px-2.5 py-1.5 rounded-lg text-xs"
           />
         )}
@@ -217,17 +202,17 @@ export function ActiveEventView({
               >
                 {activeSegment.phase === 'GAME' ? (
                   <>
-                    <Timer className="w-3.5 h-3.5" /> 转学习计时
+                    <Timer className="w-3.5 h-3.5" /> 转学习
                   </>
                 ) : (
                   <>
-                    <Gamepad2 className="w-3.5 h-3.5" /> 转游戏秒表
+                    <Gamepad2 className="w-3.5 h-3.5" /> 转游戏
                   </>
                 )}
               </button>
             ) : (
               <div className="py-2.5 rounded-full bg-subtle text-ink-muted text-[11px] flex items-center justify-center">
-                离线纯学习中
+                离线
               </div>
             )}
           </div>
@@ -239,7 +224,7 @@ export function ActiveEventView({
               className="ot-btn-primary py-2.5 rounded-full text-xs flex items-center justify-center gap-1.5 shadow-sm"
             >
               <Timer className="w-3.5 h-3.5" />
-              {activeSegment ? '接管学习计时' : '继续学习计时'}
+              {activeSegment ? '接管学习' : '学习'}
             </button>
             <button
               onClick={() => !isOffline && onRelay('GAME')}
@@ -249,7 +234,7 @@ export function ActiveEventView({
               }`}
             >
               <Gamepad2 className="w-3.5 h-3.5" />
-              {activeSegment ? '接管游戏秒表' : '继续游戏秒表'}
+              {activeSegment ? '接管游戏' : '游戏'}
             </button>
           </div>
         )}
@@ -264,7 +249,7 @@ export function ActiveEventView({
           }`}
         >
           <CheckCircle2 className="w-3.5 h-3.5" />
-          {isCompliantNow ? '完结事件（记为成功 ✅）' : '完结事件（未达标将记为失败 ❌）'}
+          完结
         </button>
       </div>
     </div>

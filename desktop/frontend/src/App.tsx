@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { RefreshCw, X } from 'lucide-react'
-import { formatHMCompact } from '../../../shared/ui/format'
+import { X } from 'lucide-react'
 import { bridge } from './api/bridge'
 import { ActiveEventView } from './components/ActiveEventView'
 import { CompactCapsule } from './components/CompactCapsule'
@@ -25,7 +24,6 @@ export default function App() {
   const [studyMinutes, setStudyMinutes] = useState<number>(() => getSavedStudyMinutes())
   const [activeTargetSec, setActiveTargetSec] = useState<number>(() => getSavedStudyMinutes() * 60)
   const [muted, setMuted] = useState<boolean>(() => getTimerMuted())
-  const [overtimeAlertVisible, setOvertimeAlertVisible] = useState(false)
   const [titleInput, setTitleInput] = useState('')
   const [compact, setCompact] = useState(false)
   const [isMorphing, setIsMorphing] = useState(false)
@@ -71,10 +69,8 @@ export default function App() {
     highPrecisionStopwatch,
   )
 
-  // Resolve or bind the study countdown target whenever activeEvent changes
   useEffect(() => {
     if (!activeEvent) {
-      setOvertimeAlertVisible(false)
       lastChimedKeyRef.current = null
       return
     }
@@ -89,14 +85,12 @@ export default function App() {
     setActiveTargetSec(resolved)
   }, [activeEvent?.id]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Trigger iPhone-style chime once when Study Timer crosses 00:00
   useEffect(() => {
     if (!activeEvent || !activeSeg || activeSeg.end_at || activeSeg.phase !== 'STUDY') return
     if (liveTimers.studySec < activeTargetSec) return
     const key = `${activeEvent.id}:${activeTargetSec}`
     if (lastChimedKeyRef.current === key) return
     lastChimedKeyRef.current = key
-    setOvertimeAlertVisible(true)
     playTimerChime()
   }, [activeEvent?.id, activeSeg?.id, activeSeg?.phase, activeSeg?.end_at, liveTimers.studySec, activeTargetSec])
 
@@ -126,14 +120,12 @@ export default function App() {
   if (!state) {
     return (
       <div className="h-full w-full flex items-center justify-center bg-base rounded-2xl border border-line text-xs text-ink-secondary">
-        正在连接 Orange-Time...
+        连接中...
       </div>
     )
   }
 
   const isOffline = state.offline_study_only
-  const successCount = (state.today_events || []).filter((e) => e.status === 'SUCCESS').length
-  const failedCount = (state.today_events || []).filter((e) => e.status === 'FAILED').length
   const isCompliantNow =
     liveTimers.studySec >= liveTimers.gameSec && (liveTimers.studySec > 0 || liveTimers.gameSec > 0)
   const activeOwnerName =
@@ -168,12 +160,11 @@ export default function App() {
     const nextTarget = liveTimers.studySec + mins * 60
     setEventStudyTarget(activeEvent.id, nextTarget)
     setActiveTargetSec(nextTarget)
-    setOvertimeAlertVisible(false)
   }
 
   function handleStartNew() {
     const targetPhase: Phase = isOffline ? 'STUDY' : phase
-    const trimmed = titleInput.trim() || (targetPhase === 'GAME' ? '游戏时间' : '专注学习')
+    const trimmed = titleInput.trim() || (targetPhase === 'GAME' ? '游戏' : '学习')
     if (targetPhase === 'STUDY') {
       pendingStartTargetSecRef.current = studyMinutes * 60
     } else {
@@ -194,12 +185,10 @@ export default function App() {
     const finalPhase: Phase = isOffline ? 'STUDY' : targetPhase
     const trimmed = titleInput.trim()
 
-    // When switching from Game Stopwatch to Study Timer, default target to the exact Game debt
     if (finalPhase === 'STUDY' && liveTimers.gameSec > liveTimers.studySec) {
       const debtTarget = Math.max(liveTimers.gameSec, liveTimers.studySec + 60)
       setEventStudyTarget(activeEvent.id, debtTarget)
       setActiveTargetSec(debtTarget)
-      setOvertimeAlertVisible(false)
     }
 
     runAction(async () => {
@@ -242,9 +231,11 @@ export default function App() {
       <HeaderBar
         connected={state.connected}
         todayDate={state.today_date}
+        pendingSyncCount={state.pending_sync_count}
         theme={theme}
         clickThrough={state.click_through}
         showSettings={showSettings}
+        onForceSync={() => bridge.forceSyncNow()}
         onToggleTheme={toggleTheme}
         onToggleClickThrough={() => bridge.setClickThrough(!state.click_through)}
         onOpenDashboard={() => bridge.openDashboard()}
@@ -297,7 +288,6 @@ export default function App() {
             isOffline={isOffline}
             theme={theme}
             muted={muted}
-            overtimeAlertVisible={overtimeAlertVisible}
             titleInput={titleInput}
             busy={busy}
             onToggleMute={handleToggleMute}
@@ -308,25 +298,6 @@ export default function App() {
             onFinish={() => runAction(() => bridge.finishEvent())}
           />
         )}
-      </div>
-
-      <div className="px-3.5 py-2 border-t border-line bg-subtle flex items-center justify-between text-[11px] text-ink-secondary">
-        <span title="本机后台静默记录的开机活跃总时长">
-          🖥️ 本机活跃 <strong className="text-ink font-mono">{formatHMCompact(state.today_bg_active_sec)}</strong>
-        </span>
-        <div className="flex items-center gap-2">
-          <span className="text-success-text font-mono">✅ {successCount}</span>
-          <span className="text-danger-text font-mono">❌ {failedCount}</span>
-          {state.pending_sync_count > 0 && (
-            <button
-              onClick={() => bridge.forceSyncNow()}
-              className="inline-flex items-center gap-0.5 text-brand-text hover:opacity-80"
-              title="待同步的离线记录，回家联网自动上传"
-            >
-              <RefreshCw className="w-3 h-3" /> {state.pending_sync_count}
-            </button>
-          )}
-        </div>
       </div>
     </div>
   )
