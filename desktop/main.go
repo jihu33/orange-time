@@ -161,7 +161,9 @@ func main() {
 			CornerRadius: 16,
 		},
 		Windows: application.WindowsWindow{
-			BackdropType: application.None,
+			BackdropType:                      application.None,
+			DisableFramelessWindowDecorations: true,
+			WebView2CompositionHosting:        true,
 		},
 	})
 
