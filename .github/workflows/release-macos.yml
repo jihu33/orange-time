@@ -63,15 +63,15 @@ jobs:
           pnpm install --frozen-lockfile
           pnpm run build
 
-      - name: Package macOS arm64 & amd64 binaries and installers
+      - name: Package macOS arm64 & amd64 binaries and standard DMGs
         run: |
           mkdir -p dist
           (cd desktop && CGO_ENABLED=1 GOARCH=arm64 go build -trimpath -ldflags="-s -w" -o ../dist/orange-time-macos-arm64 .)
           (cd desktop && CGO_ENABLED=1 GOARCH=amd64 CGO_CFLAGS="-arch x86_64" CGO_LDFLAGS="-arch x86_64" go build -trimpath -ldflags="-s -w" -o ../dist/orange-time-macos-amd64 .)
           tar -czf dist/orange-time-macos-arm64.tar.gz -C dist orange-time-macos-arm64
           tar -czf dist/orange-time-macos-amd64.tar.gz -C dist orange-time-macos-amd64
-          bash scripts/build-installer.sh arm64
-          bash scripts/build-installer.sh amd64
+          bash scripts/build-macos-dmg.sh arm64 "${{ steps.resolve-tag.outputs.tag }}"
+          bash scripts/build-macos-dmg.sh amd64 "${{ steps.resolve-tag.outputs.tag }}"
 
       - name: Upload macOS artifacts
         uses: actions/upload-artifact@v4
@@ -81,8 +81,8 @@ jobs:
           path: |
             dist/orange-time-macos-arm64.tar.gz
             dist/orange-time-macos-amd64.tar.gz
-            dist/Orange-Time-Installer-macos-arm64.dmg
-            dist/Orange-Time-Installer-macos-amd64.dmg
+            dist/Orange-Time-macos-arm64.dmg
+            dist/Orange-Time-macos-amd64.dmg
 
       - name: Attach macOS binaries to GitHub Release
         uses: softprops/action-gh-release@v2
@@ -91,5 +91,5 @@ jobs:
           files: |
             dist/orange-time-macos-arm64.tar.gz
             dist/orange-time-macos-amd64.tar.gz
-            dist/Orange-Time-Installer-macos-arm64.dmg
-            dist/Orange-Time-Installer-macos-amd64.dmg
+            dist/Orange-Time-macos-arm64.dmg
+            dist/Orange-Time-macos-amd64.dmg

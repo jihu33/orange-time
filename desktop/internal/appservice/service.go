@@ -51,6 +51,10 @@ func (s *TimerService) UpdateConfig(cfg localstore.ClientConfig) error {
 	return s.eng.UpdateConfig(cfg)
 }
 
+func (s *TimerService) CompleteOnboarding(autoStart bool, allowLAN bool, port string) error {
+	return s.eng.CompleteOnboarding(autoStart, allowLAN, port)
+}
+
 func (s *TimerService) SetClickThrough(enabled bool) error {
 	if s.setClickThrough != nil {
 		if err := s.setClickThrough(enabled); err != nil {

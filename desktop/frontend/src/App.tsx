@@ -4,6 +4,7 @@ import { bridge } from './api/bridge'
 import { ActiveEventView } from './components/ActiveEventView'
 import { CompactCapsule } from './components/CompactCapsule'
 import { HeaderBar } from './components/HeaderBar'
+import { OnboardingView } from './components/OnboardingView'
 import { SettingsPanel } from './components/SettingsPanel'
 import { StandbyView } from './components/StandbyView'
 import { useLiveTimers } from './hooks/useLiveTimers'
@@ -122,6 +123,19 @@ export default function App() {
       <div className="h-full w-full flex items-center justify-center bg-base rounded-2xl border border-line text-xs text-ink-secondary">
         连接中...
       </div>
+    )
+  }
+
+  if (state.config.onboarding_completed === false) {
+    return (
+      <OnboardingView
+        defaultAutoStart={state.config.auto_start ?? true}
+        onComplete={async (autoStart, allowLAN, port) => {
+          await bridge.completeOnboarding(autoStart, allowLAN, port)
+          const next = await bridge.getViewState()
+          setState(next)
+        }}
+      />
     )
   }
 

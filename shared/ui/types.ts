@@ -96,6 +96,7 @@ export interface ClientConfig {
   cutoff_hour: number
   cutoff_minute: number
   idle_timeout_minutes: number
+  onboarding_completed?: boolean
 }
 
 export interface ServerStatusResult {

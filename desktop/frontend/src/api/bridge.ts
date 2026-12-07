@@ -40,6 +40,11 @@ export const bridge = {
     await Call.ByName(SERVICE_PREFIX + 'UpdateConfig', cfg)
   },
 
+  async completeOnboarding(autoStart: boolean, allowLAN: boolean, port: string): Promise<void> {
+    if (!isWailsEnv()) return
+    await Call.ByName(SERVICE_PREFIX + 'CompleteOnboarding', autoStart, allowLAN, port)
+  },
+
   async setClickThrough(enabled: boolean): Promise<void> {
     if (!isWailsEnv()) return
     await Call.ByName(SERVICE_PREFIX + 'SetClickThrough', enabled)

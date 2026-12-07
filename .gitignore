@@ -11,8 +11,6 @@ server/data/
 node_modules/
 *.tsbuildinfo
 desktop/frontend/dist/
-installer/frontend/dist/
-installer/payload/files/*.gz
 server/cmd/orange-time-server/webdist/assets/
 server/cmd/orange-time-server/webdist/fonts/
 

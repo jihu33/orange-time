@@ -239,12 +239,54 @@ func (e *Engine) UpdateConfig(cfg localstore.ClientConfig) error {
 				slog.Warn("update auto-start failed", "err", autoErr)
 			}
 		}
+		if localserver.IsLocalServerURL(cfg.ServerURL) {
+			if srvAutoErr := localserver.ConfigureServerAutoStart(cfg.AutoStart); srvAutoErr != nil {
+				slog.Warn("update local server auto-start failed", "err", srvAutoErr)
+			}
+		}
 	}
 	if oldURL != cfg.ServerURL && e.wsConn != nil {
 		_ = e.wsConn.Close()
 	}
 	e.notifyLocked()
 	return err
+}
+
+// CompleteOnboarding writes local server defaults (00:00 cutoff, localhost/LAN bind),
+// configures desktop + server auto-start, ensures the local server is running,
+// and marks onboarding completed.
+func (e *Engine) CompleteOnboarding(autoStart bool, allowLAN bool, port string) error {
+	serverURL, apiToken, err := localserver.WriteLocalServerConfig(port, allowLAN)
+	if err != nil {
+		return err
+	}
+
+	e.mu.Lock()
+	cfg := e.cfg
+	cfg.ServerURL = serverURL
+	cfg.APIToken = apiToken
+	cfg.AutoStart = autoStart
+	cfg.CutoffHour = 0
+	cfg.CutoffMinute = 0
+	cfg.OnboardingCompleted = true
+	e.cfg = cfg
+	saveErr := e.store.SaveConfig(cfg)
+	if e.wsConn != nil {
+		_ = e.wsConn.Close()
+	}
+	e.notifyLocked()
+	e.mu.Unlock()
+
+	if exe, exErr := os.Executable(); exErr == nil {
+		if autoErr := e.probe.SetAutoStart("OrangeTime", exe, autoStart); autoErr != nil {
+			slog.Warn("apply desktop auto-start failed", "err", autoErr)
+		}
+	}
+	if srvAutoErr := localserver.ConfigureServerAutoStart(autoStart); srvAutoErr != nil {
+		slog.Warn("apply local server auto-start failed", "err", srvAutoErr)
+	}
+	go localserver.EnsureRunning(serverURL)
+	return saveErr
 }
 
 func (e *Engine) StartEvent(phase model.Phase, gameTitle, studyTitle string) error {

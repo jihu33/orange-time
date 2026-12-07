@@ -103,7 +103,14 @@ jobs:
           pnpm install --frozen-lockfile
           pnpm run build
 
-      - name: Package Windows amd64 executable & all-in-one installer
+      - name: Ensure NSIS is installed
+        shell: pwsh
+        run: |
+          if (-not (Get-Command makensis -ErrorAction SilentlyContinue) -and -not (Test-Path "C:\Program Files (x86)\NSIS\makensis.exe")) {
+            choco install nsis -y
+          }
+
+      - name: Package Windows amd64 executable & NSIS installer
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path dist | Out-Null
@@ -111,7 +118,7 @@ jobs:
           go build -trimpath -ldflags="-s -w -H windowsgui" -o ../dist/orange-time.exe .
           Compress-Archive -Path ../dist/orange-time.exe -DestinationPath ../dist/orange-time-windows-amd64.zip -Force
           Pop-Location
-          ./scripts/build-installer.ps1
+          ./scripts/build-windows-nsis.ps1 -Version "${{ github.ref_name }}"
 
       - name: Upload desktop artifacts
         uses: actions/upload-artifact@v4

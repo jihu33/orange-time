@@ -26,6 +26,7 @@ type ClientConfig struct {
 	CutoffHour           int         `json:"cutoff_hour"`
 	CutoffMinute         int         `json:"cutoff_minute"`
 	IdleTimeoutMinutes   int         `json:"idle_timeout_minutes"`
+	OnboardingCompleted  bool        `json:"onboarding_completed"`
 }
 
 func DefaultClientConfig() ClientConfig {
@@ -43,6 +44,7 @@ func DefaultClientConfig() ClientConfig {
 		CutoffHour:           0,
 		CutoffMinute:         0,
 		IdleTimeoutMinutes:   15,
+		OnboardingCompleted:  runtime.GOOS != "darwin",
 	}
 }
 
@@ -143,11 +145,12 @@ CREATE TABLE IF NOT EXISTS bg_daily_usage (
 // ClientDefaults mirrors the optional bootstrap file written by the installer
 // at <UserConfigDir>/OrangeTime/client-defaults.json.
 type ClientDefaults struct {
-	ServerURL    string `json:"server_url,omitempty"`
-	APIToken     string `json:"api_token,omitempty"`
-	AutoStart    *bool  `json:"auto_start,omitempty"`
-	CutoffHour   *int   `json:"cutoff_hour,omitempty"`
-	CutoffMinute *int   `json:"cutoff_minute,omitempty"`
+	ServerURL           string `json:"server_url,omitempty"`
+	APIToken            string `json:"api_token,omitempty"`
+	AutoStart           *bool  `json:"auto_start,omitempty"`
+	CutoffHour          *int   `json:"cutoff_hour,omitempty"`
+	CutoffMinute        *int   `json:"cutoff_minute,omitempty"`
+	OnboardingCompleted *bool  `json:"onboarding_completed,omitempty"`
 }
 
 func defaultBootstrapPath() string {
@@ -186,6 +189,9 @@ func ApplyClientDefaults(cfg ClientConfig, path string) ClientConfig {
 	if d.CutoffMinute != nil && *d.CutoffMinute >= 0 && *d.CutoffMinute <= 59 {
 		cfg.CutoffMinute = *d.CutoffMinute
 	}
+	if d.OnboardingCompleted != nil {
+		cfg.OnboardingCompleted = *d.OnboardingCompleted
+	}
 	return cfg
 }
 
@@ -200,7 +206,8 @@ func (s *LocalStore) LoadConfig() (ClientConfig, error) {
 	if err != nil {
 		return DefaultClientConfig(), err
 	}
-	var cfg ClientConfig
+	// Existing saved configs from older versions default to OnboardingCompleted=true.
+	cfg := ClientConfig{OnboardingCompleted: true}
 	if err := json.Unmarshal([]byte(raw), &cfg); err != nil {
 		return DefaultClientConfig(), err
 	}
