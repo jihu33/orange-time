@@ -1,7 +1,7 @@
 {
   "name": "orange-time-web-dashboard",
   "private": true,
-  "version": "2.0.0",
+  "version": "1.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -11,6 +11,7 @@
   "dependencies": {
     "lucide-react": "^0.468.0",
     "react": "^19.0.0",
+    "react-activity-calendar": "^3.2.1",
     "react-dom": "^19.0.0"
   },
   "devDependencies": {
