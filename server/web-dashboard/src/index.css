@@ -2,12 +2,83 @@
 @import "../../../shared/theme/orange-theme.css";
 @custom-variant dark (&:where(.dark, .dark *));
 
+/*
+ * Web Ledger Extended Semantic Tokens
+ * Keeps Study (Citrus Orange from shared theme) clearly separated from
+ * Game (Arcade Indigo) and Verdict outcomes (Emerald Pass / Rose Fail).
+ */
+:root {
+  --ot-game: #6366f1;
+  --ot-game-soft: #eef2ff;
+  --ot-game-border: #a5b4fc;
+  --ot-game-text: #4338ca;
+
+  --ot-device-win: #0284c7;
+  --ot-device-win-soft: #e0f2fe;
+  --ot-device-ios: #9333ea;
+  --ot-device-ios-soft: #f3e8ff;
+  --ot-device-mac: #0d9488;
+  --ot-device-mac-soft: #ccfbf1;
+}
+
+.dark {
+  --ot-game: #818cf8;
+  --ot-game-soft: rgba(99, 102, 241, 0.18);
+  --ot-game-border: rgba(129, 140, 248, 0.42);
+  --ot-game-text: #c7d2fe;
+
+  --ot-device-win: #38bdf8;
+  --ot-device-win-soft: rgba(56, 189, 248, 0.16);
+  --ot-device-ios: #c084fc;
+  --ot-device-ios-soft: rgba(192, 132, 252, 0.16);
+  --ot-device-mac: #2dd4bf;
+  --ot-device-mac-soft: rgba(45, 212, 191, 0.16);
+}
+
+@theme inline {
+  --color-game: var(--ot-game);
+  --color-game-soft: var(--ot-game-soft);
+  --color-game-border: var(--ot-game-border);
+  --color-game-text: var(--ot-game-text);
+
+  --color-device-win: var(--ot-device-win);
+  --color-device-win-soft: var(--ot-device-win-soft);
+  --color-device-ios: var(--ot-device-ios);
+  --color-device-ios-soft: var(--ot-device-ios-soft);
+  --color-device-mac: var(--ot-device-mac);
+  --color-device-mac-soft: var(--ot-device-mac-soft);
+}
+
 @layer base {
-  body {
+  html,
+  body,
+  #root {
+    min-height: 100%;
+    margin: 0;
+    padding: 0;
     font-family: var(--font-sans);
+    background-color: var(--ot-bg-base);
+    color: var(--ot-text-primary);
   }
 }
 
-.ot-heatmap .react-activity-calendar__scroll-container {
-  padding-inline: 0.75rem;
+/* Subtle editorial paper grid aura at top of ledger */
+.ot-ledger-backdrop {
+  background-image:
+    radial-gradient(ellipse 80% 380px at 50% -120px, var(--ot-brand-soft), transparent 72%);
+}
+
+/* Custom thin scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--ot-border-strong);
+  border-radius: 9999px;
 }
