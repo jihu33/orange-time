@@ -70,6 +70,7 @@ try {
 
 Write-Host "==> 4/4 Packaging NSIS installer ($OutExe)..." -ForegroundColor Cyan
 & $MakensisPath `
+    "/INPUTCHARSET" "UTF8" `
     "/DAPP_VERSION=$Version" `
     "/DDESKTOP_EXE=$DesktopBin" `
     "/DSERVER_EXE=$ServerBin" `
