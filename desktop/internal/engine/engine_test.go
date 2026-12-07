@@ -154,3 +154,27 @@ func TestServerClockSkewOffset(t *testing.T) {
 		t.Fatalf("expected ServerTimeOffsetMs=16000, got %d", vs.ServerTimeOffsetMs)
 	}
 }
+
+func TestOfflineShortStudyUnder15MinutesNotRecorded(t *testing.T) {
+	start := time.Date(2026, 12, 3, 10, 0, 0, 0, time.Local)
+	eng, cur := setupTestEngine(t, start)
+
+	if err := eng.StartEvent(model.PhaseStudy, "", "临时测试"); err != nil {
+		t.Fatalf("StartEvent: %v", err)
+	}
+	*cur = cur.Add(14*time.Minute + 59*time.Second)
+	if err := eng.FinishEvent(); err != nil {
+		t.Fatalf("FinishEvent: %v", err)
+	}
+
+	vs := eng.ViewState()
+	if vs.PendingSyncCount != 0 {
+		t.Fatalf("expected 0 pending sync for <15m event, got %d", vs.PendingSyncCount)
+	}
+	if len(vs.TodayEvents) != 0 {
+		t.Fatalf("expected 0 offline history events, got %d", len(vs.TodayEvents))
+	}
+	if vs.Notice == "" {
+		t.Fatalf("expected user notice when short event is discarded")
+	}
+}

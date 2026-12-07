@@ -5,6 +5,21 @@ import (
 	"time"
 )
 
+// MinRecordableEventSec is the minimum total duration (15 minutes) required
+// for a finished event to be persisted in the ledger. Shorter events are discarded.
+const MinRecordableEventSec int64 = 15 * 60
+
+// ShouldRecordEvent reports whether an event meets the minimum 15-minute duration threshold.
+func ShouldRecordEvent(gameSec, studySec int64) bool {
+	if gameSec < 0 {
+		gameSec = 0
+	}
+	if studySec < 0 {
+		studySec = 0
+	}
+	return gameSec+studySec >= MinRecordableEventSec
+}
+
 // EvaluateEventOutcome implements the unified three-state compliance rule:
 // - Study only (gameSec == 0 && studySec > 0) => SUCCESS
 // - Game + Study with studySec >= gameSec => SUCCESS

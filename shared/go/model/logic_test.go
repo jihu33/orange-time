@@ -52,3 +52,27 @@ func TestLogicalDayDateAndBounds(t *testing.T) {
 		t.Fatalf("bounds = [%v, %v), want [%v, %v)", start, end, wantStart, wantEnd)
 	}
 }
+
+func TestShouldRecordEvent(t *testing.T) {
+	cases := []struct {
+		name     string
+		gameSec  int64
+		studySec int64
+		want     bool
+	}{
+		{"zero", 0, 0, false},
+		{"just under 15m study", 0, 15*60 - 1, false},
+		{"just under 15m game", 15*60 - 1, 0, false},
+		{"exactly 15m study", 0, 15 * 60, true},
+		{"exactly 15m combined", 8 * 60, 7 * 60, true},
+		{"under 15m combined", 7 * 60, 7 * 60, false},
+		{"negative clamped", -100, 15 * 60, true},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := ShouldRecordEvent(tc.gameSec, tc.studySec); got != tc.want {
+				t.Fatalf("ShouldRecordEvent(%d, %d) = %v, want %v", tc.gameSec, tc.studySec, got, tc.want)
+			}
+		})
+	}
+}

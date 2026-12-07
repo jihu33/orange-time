@@ -145,3 +145,51 @@ func TestIdlePauseRollback(t *testing.T) {
 		t.Fatalf("expected standalone study SUCCESS, got %s", ev.Status)
 	}
 }
+
+func TestShortEventsUnder15MinutesAreDiscarded(t *testing.T) {
+	loc := time.FixedZone("CST", 8*3600)
+	c, st, cur := setupTestCoordinator(t, time.Date(2026, 12, 2, 20, 0, 0, 0, loc))
+
+	// 1) Manual finish at 14m59s -> discarded
+	_ = c.StartEvent(protocol.StartEventPayload{DeviceID: "pc-study", Phase: model.PhaseStudy, StudyTitle: "短测试"})
+	snap, _ := c.Snapshot()
+	shortID := snap.ActiveEvent.ID
+	*cur = cur.Add(14*time.Minute + 59*time.Second)
+	if err := c.FinishEvent(protocol.FinishEventPayload{DeviceID: "pc-study", EventID: shortID}); err != nil {
+		t.Fatalf("FinishEvent short: %v", err)
+	}
+	if ev, _ := st.GetEvent(shortID); ev != nil {
+		t.Fatalf("expected short event (<15m) deleted, still got %+v", ev)
+	}
+	snap, _ = c.Snapshot()
+	if len(snap.TodayEvents) != 0 {
+		t.Fatalf("expected 0 recorded events, got %d", len(snap.TodayEvents))
+	}
+
+	// 2) Exactly 15m -> recorded
+	_ = c.StartEvent(protocol.StartEventPayload{DeviceID: "pc-study", Phase: model.PhaseStudy, StudyTitle: "达标学习"})
+	snap, _ = c.Snapshot()
+	validID := snap.ActiveEvent.ID
+	*cur = cur.Add(15 * time.Minute)
+	if err := c.FinishEvent(protocol.FinishEventPayload{DeviceID: "pc-study", EventID: validID}); err != nil {
+		t.Fatalf("FinishEvent 15m: %v", err)
+	}
+	ev, _ := st.GetEvent(validID)
+	if ev == nil || ev.Status != model.StatusSuccess || ev.TotalStudySec != 15*60 {
+		t.Fatalf("expected 15m event recorded as SUCCESS, got %+v", ev)
+	}
+
+	// 3) Hard cutoff on a 10m game event -> discarded
+	*cur = time.Date(2026, 12, 2, 23, 50, 0, 0, loc)
+	_ = c.StartEvent(protocol.StartEventPayload{DeviceID: "pc-game", Phase: model.PhaseGame, GameTitle: "CS2"})
+	snap, _ = c.Snapshot()
+	cutoffShortID := snap.ActiveEvent.ID
+	cutoffTime := time.Date(2026, 12, 3, 0, 0, 0, 0, loc)
+	*cur = cutoffTime
+	if err := c.HardCutoff(cutoffTime); err != nil {
+		t.Fatalf("HardCutoff: %v", err)
+	}
+	if ev, _ := st.GetEvent(cutoffShortID); ev != nil {
+		t.Fatalf("expected short event at hard cutoff deleted, got %+v", ev)
+	}
+}

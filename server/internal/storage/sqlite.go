@@ -453,6 +453,19 @@ func (s *Store) UpdateEvent(e model.Event) error {
 	return s.RefreshDayCounts(e.DayDate)
 }
 
+func (s *Store) DeleteEvent(id, dayDate string) error {
+	if _, err := s.db.Exec(`DELETE FROM event_segments WHERE event_id = ?`, id); err != nil {
+		return err
+	}
+	if _, err := s.db.Exec(`DELETE FROM events WHERE id = ?`, id); err != nil {
+		return err
+	}
+	if dayDate != "" {
+		return s.RefreshDayCounts(dayDate)
+	}
+	return nil
+}
+
 func scanEvent(scanner interface{ Scan(dest ...any) error }) (model.Event, error) {
 	var e model.Event
 	var status, trigger, createdStr string

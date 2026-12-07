@@ -309,7 +309,13 @@ func (s *Server) handleOfflineSync(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	syncedEvents := 0
+	discardedEvents := make(map[string]bool)
 	for _, ev := range req.Events {
+		if !model.ShouldRecordEvent(ev.TotalGameSec, ev.TotalStudySec) {
+			discardedEvents[ev.ID] = true
+			syncedEvents++
+			continue
+		}
 		ev.CreatedOffline = true
 		if ev.Status == "" || ev.Status == model.StatusRunning || ev.Status == model.StatusPausedRelay {
 			ev.Status = model.EvaluateEventOutcome(ev.TotalGameSec, ev.TotalStudySec)
@@ -326,6 +332,10 @@ func (s *Server) handleOfflineSync(w http.ResponseWriter, r *http.Request) {
 
 	syncedSegs := 0
 	for _, seg := range req.Segments {
+		if discardedEvents[seg.EventID] {
+			syncedSegs++
+			continue
+		}
 		seg.Synced = true
 		if err := s.store.CreateSegment(seg); err != nil {
 			slog.Warn("offline sync segment failed", "segment_id", seg.ID, "err", err)

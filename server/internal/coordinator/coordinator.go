@@ -126,7 +126,7 @@ func (c *Coordinator) StartEvent(p protocol.StartEventPayload) error {
 		if openEv, err := tx.GetOpenEvent(); err != nil {
 			return err
 		} else if openEv != nil {
-			preemptedDeviceID, err = closeEventTx(tx, openEv, now, model.CloseNextEvent, model.StopPreempted)
+			preemptedDeviceID, _, err = closeEventTx(tx, openEv, now, model.CloseNextEvent, model.StopPreempted)
 			if err != nil {
 				return err
 			}
@@ -347,7 +347,7 @@ func (c *Coordinator) FinishEvent(p protocol.FinishEventPayload) error {
 		if ev == nil || (ev.Status != model.StatusRunning && ev.Status != model.StatusPausedRelay) {
 			return nil
 		}
-		if _, err := closeEventTx(tx, ev, now, model.CloseUserFinish, model.StopUserFinish); err != nil {
+		if _, _, err := closeEventTx(tx, ev, now, model.CloseUserFinish, model.StopUserFinish); err != nil {
 			return err
 		}
 		changed = true
@@ -393,11 +393,14 @@ func (c *Coordinator) HardCutoff(cutoffTime time.Time) error {
 
 		for i := range openEvents {
 			ev := openEvents[i]
-			if _, err := closeEventTx(tx, &ev, ct, model.CloseHardCutoff, model.StopHardCutoff); err != nil {
+			_, discarded, err := closeEventTx(tx, &ev, ct, model.CloseHardCutoff, model.StopHardCutoff)
+			if err != nil {
 				return err
 			}
-			evCopy := ev
-			lastSettled = &evCopy
+			if !discarded {
+				evCopy := ev
+				lastSettled = &evCopy
+			}
 		}
 
 		return tx.MarkDaySettled(settledDay)
@@ -496,10 +499,10 @@ func (c *Coordinator) BroadcastSnapshot() {
 	c.broadcastSnapshotLocked()
 }
 
-func closeEventTx(tx *storage.Store, ev *model.Event, closeAt time.Time, trigger model.CloseTrigger, segReason model.StopReason) (string, error) {
+func closeEventTx(tx *storage.Store, ev *model.Event, closeAt time.Time, trigger model.CloseTrigger, segReason model.StopReason) (string, bool, error) {
 	var runningDeviceID string
 	if openSeg, err := tx.GetOpenSegment(); err != nil {
-		return "", err
+		return "", false, err
 	} else if openSeg != nil && openSeg.EventID == ev.ID {
 		runningDeviceID = openSeg.DeviceID
 		endAt := closeAt
@@ -508,14 +511,21 @@ func closeEventTx(tx *storage.Store, ev *model.Event, closeAt time.Time, trigger
 		}
 		dur := int64(endAt.Sub(openSeg.StartAt).Seconds())
 		if err := tx.CloseSegment(openSeg.ID, endAt, dur, segReason); err != nil {
-			return "", err
+			return "", false, err
 		}
 	}
 
 	gameSec, studySec, err := tx.RecalculateEventTotals(ev.ID)
 	if err != nil {
-		return "", err
+		return "", false, err
 	}
+	if !model.ShouldRecordEvent(gameSec, studySec) {
+		if err := tx.DeleteEvent(ev.ID, ev.DayDate); err != nil {
+			return "", false, err
+		}
+		return runningDeviceID, true, nil
+	}
+
 	ev.TotalGameSec = gameSec
 	ev.TotalStudySec = studySec
 	ev.Status = model.EvaluateEventOutcome(gameSec, studySec)
@@ -523,9 +533,9 @@ func closeEventTx(tx *storage.Store, ev *model.Event, closeAt time.Time, trigger
 	ev.ClosedAt = &closeAt
 
 	if err := tx.UpdateEvent(*ev); err != nil {
-		return "", err
+		return "", false, err
 	}
-	return runningDeviceID, nil
+	return runningDeviceID, false, nil
 }
 
 func (c *Coordinator) buildSnapshotLocked() (protocol.StateSnapshotPayload, error) {

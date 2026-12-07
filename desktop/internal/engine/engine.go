@@ -423,13 +423,26 @@ func (e *Engine) FinishEvent() error {
 
 	if e.connected {
 		var eventID string
+		var estimatedTotal int64
 		if e.serverSnap != nil && e.serverSnap.ActiveEvent != nil {
 			eventID = e.serverSnap.ActiveEvent.ID
+			estimatedTotal = e.serverSnap.ActiveEvent.TotalGameSec + e.serverSnap.ActiveEvent.TotalStudySec
+			if seg := e.serverSnap.ActiveSegment; seg != nil && seg.EndAt == nil {
+				syncedNow := e.now().Add(time.Duration(e.serverOffsetMs) * time.Millisecond)
+				if delta := int64(syncedNow.Sub(seg.StartAt).Seconds()); delta > 0 {
+					estimatedTotal += delta
+				}
+			}
 		}
-		return e.sendWSLocked(protocol.MsgFinishEvent, protocol.FinishEventPayload{
+		err := e.sendWSLocked(protocol.MsgFinishEvent, protocol.FinishEventPayload{
 			DeviceID: e.cfg.DeviceID,
 			EventID:  eventID,
 		})
+		if err == nil && eventID != "" && !model.ShouldRecordEvent(0, estimatedTotal) {
+			e.lastNotice = "事件不足 15 分钟，未记录"
+			e.notifyLocked()
+		}
+		return err
 	}
 
 	if e.offlineEvent == nil {
@@ -455,6 +468,12 @@ func (e *Engine) finishOfflineEventLocked(endAt time.Time, trigger model.CloseTr
 		e.offlineSegList = append(e.offlineSegList, *e.offlineSeg)
 		e.offlineEvent.TotalStudySec += dur
 		e.offlineSeg = nil
+	}
+	if !model.ShouldRecordEvent(0, e.offlineEvent.TotalStudySec) {
+		e.lastNotice = "事件不足 15 分钟，未记录"
+		e.offlineEvent = nil
+		e.offlineSegList = nil
+		return
 	}
 	e.offlineEvent.Status = model.EvaluateEventOutcome(0, e.offlineEvent.TotalStudySec)
 	e.offlineEvent.CloseTrigger = trigger
