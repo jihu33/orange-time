@@ -36,11 +36,11 @@ func DefaultClientConfig() ClientConfig {
 	return ClientConfig{
 		DeviceID:             uuid.NewString(),
 		DeviceName:           host,
-		ServerURL:            "http://192.168.1.100:9003",
+		ServerURL:            "http://127.0.0.1:9003",
 		DefaultPhase:         model.PhaseStudy,
 		StudyOnlyWhenOffline: true,
 		AutoStart:            true,
-		CutoffHour:           4,
+		CutoffHour:           0,
 		CutoffMinute:         0,
 		IdleTimeoutMinutes:   15,
 	}
@@ -140,11 +140,60 @@ CREATE TABLE IF NOT EXISTS bg_daily_usage (
 	return err
 }
 
+// ClientDefaults mirrors the optional bootstrap file written by the installer
+// at <UserConfigDir>/OrangeTime/client-defaults.json.
+type ClientDefaults struct {
+	ServerURL    string `json:"server_url,omitempty"`
+	APIToken     string `json:"api_token,omitempty"`
+	AutoStart    *bool  `json:"auto_start,omitempty"`
+	CutoffHour   *int   `json:"cutoff_hour,omitempty"`
+	CutoffMinute *int   `json:"cutoff_minute,omitempty"`
+}
+
+func defaultBootstrapPath() string {
+	cfgDir, err := os.UserConfigDir()
+	if err != nil || cfgDir == "" {
+		return ""
+	}
+	return filepath.Join(cfgDir, "OrangeTime", "client-defaults.json")
+}
+
+// ApplyClientDefaults overlays values from an optional JSON bootstrap file onto cfg.
+func ApplyClientDefaults(cfg ClientConfig, path string) ClientConfig {
+	if path == "" {
+		return cfg
+	}
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		return cfg
+	}
+	var d ClientDefaults
+	if err := json.Unmarshal(raw, &d); err != nil {
+		return cfg
+	}
+	if d.ServerURL != "" {
+		cfg.ServerURL = d.ServerURL
+	}
+	if d.APIToken != "" {
+		cfg.APIToken = d.APIToken
+	}
+	if d.AutoStart != nil {
+		cfg.AutoStart = *d.AutoStart
+	}
+	if d.CutoffHour != nil && *d.CutoffHour >= 0 && *d.CutoffHour <= 23 {
+		cfg.CutoffHour = *d.CutoffHour
+	}
+	if d.CutoffMinute != nil && *d.CutoffMinute >= 0 && *d.CutoffMinute <= 59 {
+		cfg.CutoffMinute = *d.CutoffMinute
+	}
+	return cfg
+}
+
 func (s *LocalStore) LoadConfig() (ClientConfig, error) {
 	var raw string
 	err := s.db.QueryRow(`SELECT val FROM kv WHERE key = 'client_config'`).Scan(&raw)
 	if err == sql.ErrNoRows {
-		cfg := DefaultClientConfig()
+		cfg := ApplyClientDefaults(DefaultClientConfig(), defaultBootstrapPath())
 		_ = s.SaveConfig(cfg)
 		return cfg, nil
 	}

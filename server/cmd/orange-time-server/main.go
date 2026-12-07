@@ -3,11 +3,15 @@ package main
 import (
 	"context"
 	"embed"
+	"flag"
+	"io"
 	"io/fs"
 	"log/slog"
 	"net/http"
 	"os"
 	"os/signal"
+	"path/filepath"
+	"strings"
 	"syscall"
 	"time"
 
@@ -21,23 +25,39 @@ import (
 var embeddedWebFS embed.FS
 
 func main() {
-	logger := slog.New(slog.NewTextHandler(os.Stdout, &slog.HandlerOptions{Level: slog.LevelInfo}))
-	slog.SetDefault(logger)
+	configPath := flag.String("config", "", "path to optional JSON server config file")
+	flag.Parse()
 
-	port := envOr("PORT", "9003")
-	dbPath := envOr("DB_PATH", "./data/orange-time.db")
-	tzName := envOr("TZ", "Asia/Shanghai")
-	apiToken := os.Getenv("API_TOKEN")
-
-	loc, err := time.LoadLocation(tzName)
+	cfg, loadedPath, err := LoadServerConfig(*configPath)
 	if err != nil {
-		slog.Warn("failed to load timezone, falling back to local", "tz", tzName, "err", err)
-		loc = time.Local
+		slog.Error("failed to load server config", "err", err)
+		os.Exit(1)
 	}
 
-	store, err := storage.Open(dbPath, loc)
+	logWriter, closeLog := setupLogWriter(cfg.LogPath)
+	defer closeLog()
+	logger := slog.New(slog.NewTextHandler(logWriter, &slog.HandlerOptions{Level: slog.LevelInfo}))
+	slog.SetDefault(logger)
+
+	if isAlreadyRunning(cfg.HealthCheckURL()) {
+		slog.Info("Orange-Time server already running on target address, exiting cleanly", "addr", cfg.ListenAddr)
+		return
+	}
+
+	var loc *time.Location
+	if strings.EqualFold(cfg.TZ, "Local") {
+		loc = time.Local
+	} else {
+		loc, err = time.LoadLocation(cfg.TZ)
+		if err != nil {
+			slog.Warn("failed to load timezone, falling back to local", "tz", cfg.TZ, "err", err)
+			loc = time.Local
+		}
+	}
+
+	store, err := storage.Open(cfg.DBPath, loc)
 	if err != nil {
-		slog.Error("failed to open sqlite db", "path", dbPath, "err", err)
+		slog.Error("failed to open sqlite db", "path", cfg.DBPath, "err", err)
 		os.Exit(1)
 	}
 	defer store.Close()
@@ -55,15 +75,20 @@ func main() {
 		webFS = sub
 	}
 
-	srv := api.NewServer(store, coord, sched, apiToken, webFS)
+	srv := api.NewServer(store, coord, sched, cfg.APIToken, webFS)
 	httpSrv := &http.Server{
-		Addr:              ":" + port,
+		Addr:              cfg.ListenAddr,
 		Handler:           srv.Handler(),
 		ReadHeaderTimeout: 10 * time.Second,
 	}
 
 	go func() {
-		slog.Info("Orange-Time server listening", "port", port, "db", dbPath, "tz", loc.String())
+		slog.Info("Orange-Time server listening",
+			"addr", cfg.ListenAddr,
+			"db", cfg.DBPath,
+			"tz", loc.String(),
+			"config", loadedPath,
+		)
 		if err := httpSrv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
 			slog.Error("http server fatal error", "err", err)
 			os.Exit(1)
@@ -79,9 +104,26 @@ func main() {
 	}
 }
 
-func envOr(key, fallback string) string {
-	if v := os.Getenv(key); v != "" {
-		return v
+func setupLogWriter(logPath string) (io.Writer, func()) {
+	if logPath == "" {
+		return os.Stdout, func() {}
 	}
-	return fallback
+	if err := os.MkdirAll(filepath.Dir(logPath), 0o755); err != nil {
+		return os.Stdout, func() {}
+	}
+	f, err := os.OpenFile(logPath, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o644)
+	if err != nil {
+		return os.Stdout, func() {}
+	}
+	return io.MultiWriter(os.Stdout, f), func() { _ = f.Close() }
+}
+
+func isAlreadyRunning(healthURL string) bool {
+	client := &http.Client{Timeout: 800 * time.Millisecond}
+	resp, err := client.Get(healthURL)
+	if err != nil {
+		return false
+	}
+	_ = resp.Body.Close()
+	return resp.StatusCode == http.StatusOK
 }

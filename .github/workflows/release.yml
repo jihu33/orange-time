@@ -103,20 +103,24 @@ jobs:
           pnpm install --frozen-lockfile
           pnpm run build
 
-      - name: Package Windows amd64 executable
+      - name: Package Windows amd64 executable & all-in-one installer
         shell: pwsh
-        working-directory: desktop
         run: |
-          New-Item -ItemType Directory -Force -Path ../dist | Out-Null
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          Push-Location desktop
           go build -trimpath -ldflags="-s -w -H windowsgui" -o ../dist/orange-time.exe .
           Compress-Archive -Path ../dist/orange-time.exe -DestinationPath ../dist/orange-time-windows-amd64.zip -Force
+          Pop-Location
+          ./scripts/build-installer.ps1
 
       - name: Upload desktop artifacts
         uses: actions/upload-artifact@v4
         with:
           name: desktop-windows-latest
           compression-level: 0
-          path: dist/*.zip
+          path: |
+            dist/*.zip
+            dist/Orange-Time-Setup-windows-amd64.exe
 
   publish-release:
     name: Publish GitHub Release

@@ -83,22 +83,22 @@ func TestCrossPCRelayGameThenStudySuccess(t *testing.T) {
 
 func TestStrictHardCutoffFailsIncompleteGameEvent(t *testing.T) {
 	loc := time.FixedZone("CST", 8*3600)
-	c, st, cur := setupTestCoordinator(t, time.Date(2026, 12, 3, 2, 0, 0, 0, loc))
+	c, st, cur := setupTestCoordinator(t, time.Date(2026, 12, 2, 22, 0, 0, 0, loc))
 
-	// Play 60m from 02:00 to 03:00 (still belongs to logical day 2026-12-02)
+	// Play 60m from 22:00 to 23:00 (belongs to logical day 2026-12-02 with default 00:00 cutoff)
 	_ = c.StartEvent(protocol.StartEventPayload{DeviceID: "pc-game", Phase: model.PhaseGame, GameTitle: "黑神话"})
-	*cur = cur.Add(60 * time.Minute) // 03:00
+	*cur = cur.Add(60 * time.Minute) // 23:00
 
 	snap, _ := c.Snapshot()
 	evID := snap.ActiveEvent.ID
 
-	// Start studying at 03:05, so at 04:00 only 55m studied (< 60m!)
+	// Start studying at 23:05, so at 00:00 only 55m studied (< 60m!)
 	_ = c.PauseEvent(protocol.PauseEventPayload{DeviceID: "pc-game", EventID: evID, Reason: model.StopManualPause})
-	*cur = cur.Add(5 * time.Minute) // 03:05
+	*cur = cur.Add(5 * time.Minute) // 23:05
 	_ = c.RelayEvent(protocol.RelayEventPayload{DeviceID: "pc-study", EventID: evID, Phase: model.PhaseStudy, StudyTitle: "高数"})
 
-	// Hard cutoff fires strictly at 04:00:00
-	cutoffTime := time.Date(2026, 12, 3, 4, 0, 0, 0, loc)
+	// Hard cutoff fires strictly at 00:00:00
+	cutoffTime := time.Date(2026, 12, 3, 0, 0, 0, 0, loc)
 	*cur = cutoffTime
 	if err := c.HardCutoff(cutoffTime); err != nil {
 		t.Fatalf("HardCutoff: %v", err)

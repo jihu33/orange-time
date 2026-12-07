@@ -105,13 +105,13 @@ func (s *Store) migrate() error {
 	schema := `
 CREATE TABLE IF NOT EXISTS settings (
 	id INTEGER PRIMARY KEY CHECK (id = 1),
-	cutoff_hour INTEGER NOT NULL DEFAULT 4,
+	cutoff_hour INTEGER NOT NULL DEFAULT 0,
 	cutoff_minute INTEGER NOT NULL DEFAULT 0,
 	idle_timeout_minutes INTEGER NOT NULL DEFAULT 15
 );
 
 INSERT OR IGNORE INTO settings (id, cutoff_hour, cutoff_minute, idle_timeout_minutes)
-VALUES (1, 4, 0, 15);
+VALUES (1, 0, 0, 15);
 
 CREATE TABLE IF NOT EXISTS devices (
 	id TEXT PRIMARY KEY,

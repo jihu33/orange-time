@@ -71,6 +71,7 @@ func (p *darwinProbe) SetAutoStart(appName, exePath string, enabled bool) error 
 	plistDir := filepath.Join(home, "Library", "LaunchAgents")
 	plistPath := filepath.Join(plistDir, fmt.Sprintf("com.%s.desktop.plist", strings.ToLower(appName)))
 	if !enabled {
+		_ = exec.Command("launchctl", "unload", plistPath).Run()
 		_ = os.Remove(plistPath)
 		return nil
 	}

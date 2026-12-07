@@ -19,7 +19,7 @@ import { useTheme } from './hooks/useTheme'
 bootstrapTokenFromURL()
 
 const DEFAULT_SETTINGS: AppSettings = {
-  cutoff_hour: 4,
+  cutoff_hour: 0,
   cutoff_minute: 0,
   idle_timeout_minutes: 15,
 }

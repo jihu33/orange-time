@@ -120,7 +120,7 @@ type AppSettings struct {
 
 func DefaultSettings() AppSettings {
 	return AppSettings{
-		CutoffHour:         4,
+		CutoffHour:         0,
 		CutoffMinute:       0,
 		IdleTimeoutMinutes: 15,
 	}

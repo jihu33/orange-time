@@ -13,6 +13,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/gorilla/websocket"
 
+	"orange-time/desktop/internal/localserver"
 	"orange-time/desktop/internal/localstore"
 	"orange-time/desktop/internal/osprobe"
 	"orange-time/shared/model"
@@ -118,6 +119,10 @@ func (e *Engine) Start(ctx context.Context) {
 			slog.Warn("apply auto-start setting failed", "err", err)
 		}
 	}
+	e.mu.Lock()
+	serverURL := e.cfg.ServerURL
+	e.mu.Unlock()
+	go localserver.EnsureRunning(serverURL)
 	go e.dispatchLoop(ctx)
 	go e.bgTrackerLoop(ctx)
 	go e.wsLoop(ctx)
