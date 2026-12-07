@@ -12,6 +12,9 @@ interface IPhoneSyncModalProps {
 
 type SyncTab = 'manual' | 'shortcut'
 
+const DATE_TOKEN_RE =
+  /(?:\d{4}-\d{2}-\d{2}|\d{1,2}\s*月\s*\d{1,2}\s*日|今天|昨天|前天|\b(?:today|yesterday|jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)\b)/i
+
 export function IPhoneSyncModal({
   open,
   defaultDate,
@@ -19,6 +22,7 @@ export function IPhoneSyncModal({
   onSynced,
 }: IPhoneSyncModalProps) {
   const [tab, setTab] = useState<SyncTab>('manual')
+  const [autoDate, setAutoDate] = useState(true)
   const [targetDate, setTargetDate] = useState(defaultDate)
   const [textInput, setTextInput] = useState('')
   const [deviceName, setDeviceName] = useState('iPhone')
@@ -30,6 +34,7 @@ export function IPhoneSyncModal({
   useEffect(() => {
     if (open) {
       setTargetDate(defaultDate)
+      setAutoDate(true)
       setError(null)
       setSuccessMsg(null)
     }
@@ -48,18 +53,27 @@ export function IPhoneSyncModal({
 
   const endpointUrl = `${window.location.origin}/api/v1/iphone/screentime`
   const hasToken = Boolean(getStoredToken())
+  const textHasDateHint = DATE_TOKEN_RE.test(textInput)
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
-    if (!textInput.trim() || submitting) return
+    const trimmed = textInput.trim()
+    if (!trimmed || submitting) return
     setSubmitting(true)
     setError(null)
     setSuccessMsg(null)
     try {
+      // When autoDate is enabled and pasted OCR text contains a date ("12月5日 星期六", "昨天", etc.),
+      // let the backend parser resolve the exact screenshot date rather than overriding it.
+      const overrideDate =
+        autoDate && DATE_TOKEN_RE.test(trimmed)
+          ? undefined
+          : targetDate.trim() || undefined
+
       const res = await submitIPhoneScreenTime({
-        text: textInput.trim(),
+        text: trimmed,
         device_name: deviceName.trim() || 'iPhone',
-        day_date_override: targetDate.trim() || undefined,
+        day_date_override: overrideDate,
       })
       setSuccessMsg(`已同步至 ${res.day_date}：${res.parsed_label}`)
       setTextInput('')
@@ -131,16 +145,34 @@ export function IPhoneSyncModal({
 
         {tab === 'manual' ? (
           <form onSubmit={handleSubmit} className="space-y-3">
+            <div className="flex items-center justify-between rounded-xl bg-subtle/70 border border-line px-3 py-2 text-xs">
+              <span className="text-ink-secondary">
+                优先识别截屏文本中的日期（今天 / 昨天 / M月D日）
+              </span>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={autoDate}
+                onClick={() => setAutoDate((v) => !v)}
+                className="ot-switch"
+              >
+                <span className="ot-switch-thumb" />
+              </button>
+            </div>
+
             <div className="grid grid-cols-2 gap-2.5">
               <div className="space-y-1">
                 <label className="block text-[11px] font-medium text-ink-secondary">
-                  归属作息日
+                  {autoDate && textHasDateHint ? '识别自文本（可关开关强制指定）' : '归属作息日'}
                 </label>
                 <input
                   type="date"
+                  disabled={autoDate && textHasDateHint}
                   value={targetDate}
                   onChange={(e) => setTargetDate(e.target.value)}
-                  className="ot-input px-2.5 py-1.5 rounded-xl text-xs font-mono"
+                  className={`ot-input px-2.5 py-1.5 rounded-xl text-xs font-mono ${
+                    autoDate && textHasDateHint ? 'opacity-55 cursor-not-allowed' : ''
+                  }`}
                 />
               </div>
 
@@ -166,11 +198,11 @@ export function IPhoneSyncModal({
                 rows={3}
                 value={textInput}
                 onChange={(e) => setTextInput(e.target.value)}
-                placeholder="可直接输入如：3小时28分钟 或 3h 28m，也可直接粘贴屏幕使用时间 OCR 文本"
+                placeholder="可直接输入如：3小时23分钟 或 3h 23m，也可直接粘贴整段屏幕使用时间截屏 OCR 文字"
                 className="ot-input px-3 py-2 rounded-xl text-xs resize-none"
               />
               <div className="flex flex-wrap gap-1.5 pt-0.5">
-                {['1小时30分钟', '2小时45分钟', '3小时20分钟', '4小时15分钟'].map((preset) => (
+                {['1小时30分钟', '2小时45分钟', '3小时23分钟', '4小时15分钟'].map((preset) => (
                   <button
                     key={preset}
                     type="button"
@@ -257,7 +289,7 @@ export function IPhoneSyncModal({
             </ol>
 
             <div className="rounded-xl bg-brand-soft/45 border border-brand-border/60 px-3 py-2 text-[11px] text-brand-text">
-              次日早上在 iPhone 屏幕使用时间向左滑到「昨天」截屏分享，服务端会自动识别“昨天”并精准归档到前一日账本。
+              无论截屏「今天」、「昨天」还是向左滑到更早的历史日期（如「12月5日 星期六」），服务端均会自动精准识别日期与总时长入库。
             </div>
           </div>
         )}
