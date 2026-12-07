@@ -182,7 +182,7 @@ export default function App() {
               className="ot-btn-secondary p-2 rounded-lg"
               title={theme === 'light' ? '暗色' : '明亮'}
             >
-              <span key={theme} className="inline-flex ot-icon-pop">
+              <span key={theme} className="flex ot-icon-pop">
                 {theme === 'light' ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4 text-brand-text" />}
               </span>
             </button>
