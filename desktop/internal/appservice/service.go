@@ -1,21 +1,30 @@
 package appservice
 
 import (
+	"context"
+	"fmt"
 	"net/url"
 	"strings"
+	"sync"
 
 	"orange-time/desktop/internal/engine"
 	"orange-time/desktop/internal/localstore"
+	"orange-time/desktop/internal/updater"
 	"orange-time/shared/model"
 	"orange-time/shared/protocol"
 )
 
 // TimerService is bound directly to the Wails v3 React frontend.
 type TimerService struct {
-	eng             *engine.Engine
-	setClickThrough func(bool) error
-	setCompact      func(bool)
-	openDashboard   func(string)
+	eng                *engine.Engine
+	setClickThrough    func(bool) error
+	setCompact         func(bool)
+	openDashboard      func(string)
+	emitUpdateProgress func(updater.ProgressEvent)
+	quitApp            func()
+
+	updateMu        sync.Mutex
+	availableUpdate *updater.UpdateInfo
 }
 
 func New(eng *engine.Engine, setClickThrough func(bool) error, setCompact func(bool), openDashboard func(string)) *TimerService {
@@ -96,4 +105,47 @@ func (s *TimerService) OpenDashboard() {
 		target += "/?token=" + url.QueryEscape(tok)
 	}
 	s.openDashboard(target)
+}
+
+func (s *TimerService) SetUpdateHooks(emitProgress func(updater.ProgressEvent), quitApp func()) {
+	s.emitUpdateProgress = emitProgress
+	s.quitApp = quitApp
+}
+
+func (s *TimerService) SetAvailableUpdate(info *updater.UpdateInfo) {
+	s.updateMu.Lock()
+	defer s.updateMu.Unlock()
+	s.availableUpdate = info
+}
+
+func (s *TimerService) GetAvailableUpdate() *updater.UpdateInfo {
+	s.updateMu.Lock()
+	defer s.updateMu.Unlock()
+	if s.availableUpdate == nil {
+		return nil
+	}
+	cp := *s.availableUpdate
+	return &cp
+}
+
+func (s *TimerService) DismissUpdate() {
+	s.updateMu.Lock()
+	defer s.updateMu.Unlock()
+	s.availableUpdate = nil
+}
+
+func (s *TimerService) ApplyUpdate() error {
+	s.updateMu.Lock()
+	info := s.availableUpdate
+	s.updateMu.Unlock()
+	if info == nil {
+		return fmt.Errorf("当前没有可用的更新")
+	}
+	return updater.DownloadAndApply(
+		context.Background(),
+		*info,
+		s.emitUpdateProgress,
+		s.openDashboard,
+		s.quitApp,
+	)
 }

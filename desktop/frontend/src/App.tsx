@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { X } from 'lucide-react'
-import { bridge } from './api/bridge'
+import { bridge, type UpdateInfo } from './api/bridge'
 import { ActiveEventView } from './components/ActiveEventView'
 import { CompactCapsule } from './components/CompactCapsule'
 import { HeaderBar } from './components/HeaderBar'
 import { OnboardingView } from './components/OnboardingView'
 import { SettingsPanel } from './components/SettingsPanel'
 import { StandbyView } from './components/StandbyView'
+import { UpdatePrompt } from './components/UpdatePrompt'
 import { useLiveTimers } from './hooks/useLiveTimers'
 import { useTheme } from './hooks/useTheme'
 import type { ClientConfig, Phase, ViewState } from './types'
@@ -30,6 +31,7 @@ export default function App() {
   const [isMorphing, setIsMorphing] = useState(false)
   const [showSettings, setShowSettings] = useState(false)
   const [busy, setBusy] = useState(false)
+  const [availableUpdate, setAvailableUpdate] = useState<UpdateInfo | null>(null)
   const morphTimerRef = useRef<number | null>(null)
   const pendingStartTargetSecRef = useRef<number | null>(null)
   const lastChimedKeyRef = useRef<string | null>(null)
@@ -48,9 +50,16 @@ export default function App() {
         setPhase('STUDY')
       }
     })
+    bridge.getAvailableUpdate().then((info) => {
+      if (mounted && info) setAvailableUpdate(info)
+    })
+    const unsubUpdate = bridge.subscribeUpdateAvailable((info) => {
+      if (mounted) setAvailableUpdate(info)
+    })
     return () => {
       mounted = false
       unsub()
+      unsubUpdate()
       if (morphTimerRef.current !== null) {
         window.clearTimeout(morphTimerRef.current)
       }
@@ -238,7 +247,7 @@ export default function App() {
 
   return (
     <div
-      className={`h-full w-full flex flex-col bg-base rounded-2xl border border-line shadow-2xl overflow-hidden text-ink transition-all duration-150 ease-out ${
+      className={`relative h-full w-full flex flex-col bg-base rounded-2xl border border-line shadow-2xl overflow-hidden text-ink transition-all duration-150 ease-out ${
         isMorphing ? 'opacity-0 scale-95' : 'animate-widget-enter'
       }`}
     >
@@ -313,6 +322,16 @@ export default function App() {
           />
         )}
       </div>
+
+      {availableUpdate && (
+        <UpdatePrompt
+          info={availableUpdate}
+          onDismiss={() => {
+            setAvailableUpdate(null)
+            void bridge.dismissUpdate()
+          }}
+        />
+      )}
     </div>
   )
 }

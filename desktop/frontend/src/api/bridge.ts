@@ -1,6 +1,21 @@
 import { Call, Events } from '@wailsio/runtime'
 import type { ClientConfig, Phase, ServerStatusResult, ViewState } from '../types'
 
+export interface UpdateInfo {
+  current_version: string
+  latest_version: string
+  release_notes: string
+  release_url: string
+  asset_name?: string
+  asset_url?: string
+}
+
+export interface UpdateProgress {
+  stage: 'downloading' | 'applying' | 'done'
+  percent: number
+  message: string
+}
+
 const SERVICE_PREFIX = 'orange-time/desktop/internal/appservice.TimerService.'
 
 function isWailsEnv(): boolean {
@@ -75,6 +90,35 @@ export const bridge = {
   async openDashboard(): Promise<void> {
     if (!isWailsEnv()) return
     await Call.ByName(SERVICE_PREFIX + 'OpenDashboard')
+  },
+
+  async getAvailableUpdate(): Promise<UpdateInfo | null> {
+    if (!isWailsEnv()) return null
+    return await Call.ByName(SERVICE_PREFIX + 'GetAvailableUpdate')
+  },
+
+  async applyUpdate(): Promise<void> {
+    if (!isWailsEnv()) return
+    await Call.ByName(SERVICE_PREFIX + 'ApplyUpdate')
+  },
+
+  async dismissUpdate(): Promise<void> {
+    if (!isWailsEnv()) return
+    await Call.ByName(SERVICE_PREFIX + 'DismissUpdate')
+  },
+
+  subscribeUpdateAvailable(handler: (info: UpdateInfo) => void): () => void {
+    if (!isWailsEnv()) return () => {}
+    return Events.On('orangetime:update-available', (ev: { data?: UpdateInfo }) => {
+      if (ev?.data) handler(ev.data)
+    })
+  },
+
+  subscribeUpdateProgress(handler: (ev: UpdateProgress) => void): () => void {
+    if (!isWailsEnv()) return () => {}
+    return Events.On('orangetime:update-progress', (ev: { data?: UpdateProgress }) => {
+      if (ev?.data) handler(ev.data)
+    })
   },
 
   subscribeState(cb: (state: ViewState) => void): () => void {

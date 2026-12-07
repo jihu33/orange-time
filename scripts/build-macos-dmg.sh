@@ -32,7 +32,7 @@ echo "==> 2/4 Building macOS ($ARCH) orange-time-server..."
 
 echo "==> 3/4 Building desktop frontend & macOS ($ARCH) orange-time..."
 (cd "$ROOT/desktop/frontend" && pnpm install --frozen-lockfile && pnpm run build)
-(cd "$ROOT/desktop" && env CGO_ENABLED=1 GOOS=darwin GOARCH="$ARCH" "${CGO_FLAGS[@]}" go build -trimpath -ldflags="-s -w" -o "$APP_BUNDLE/Contents/MacOS/orange-time" .)
+(cd "$ROOT/desktop" && env CGO_ENABLED=1 GOOS=darwin GOARCH="$ARCH" "${CGO_FLAGS[@]}" go build -trimpath -ldflags="-s -w -X orange-time/desktop/internal/updater.Version=v${VERSION}" -o "$APP_BUNDLE/Contents/MacOS/orange-time" .)
 chmod +x "$APP_BUNDLE/Contents/MacOS/orange-time" "$APP_BUNDLE/Contents/MacOS/orange-time-server"
 
 # Generate AppIcon.icns from desktop/assets/appicon.png when running on macOS

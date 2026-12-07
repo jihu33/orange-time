@@ -63,7 +63,8 @@ Push-Location (Join-Path $Root "desktop")
 try {
     $env:GOOS = "windows"
     $env:GOARCH = "amd64"
-    go build -trimpath -ldflags="-s -w -H windowsgui" -o $DesktopBin .
+    $verLdflag = "orange-time/desktop/internal/updater.Version=$Version"
+    go build -trimpath -ldflags="-s -w -H windowsgui -X $verLdflag" -o $DesktopBin .
 } finally {
     Pop-Location
 }

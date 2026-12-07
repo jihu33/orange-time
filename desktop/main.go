@@ -15,6 +15,7 @@ import (
 	"orange-time/desktop/internal/engine"
 	"orange-time/desktop/internal/localstore"
 	"orange-time/desktop/internal/osprobe"
+	"orange-time/desktop/internal/updater"
 )
 
 //go:embed all:frontend/dist
@@ -220,7 +221,25 @@ func main() {
 		}
 	})
 
+	svc.SetUpdateHooks(
+		func(ev updater.ProgressEvent) {
+			app.Event.Emit("orangetime:update-progress", ev)
+		},
+		func() {
+			cancel()
+			app.Quit()
+		},
+	)
+
 	eng.Start(ctx)
+
+	// Silently check GitHub Releases for updates in the background (strict 5s timeout, no UI noise on error).
+	go func() {
+		if info := updater.CheckForUpdate(ctx, updater.Version, updater.DefaultReleaseAPIURL); info != nil {
+			svc.SetAvailableUpdate(info)
+			app.Event.Emit("orangetime:update-available", info)
+		}
+	}()
 
 	if err := app.Run(); err != nil {
 		log.Fatal(err)

@@ -66,12 +66,13 @@ jobs:
       - name: Package macOS arm64 & amd64 binaries and standard DMGs
         run: |
           mkdir -p dist
-          (cd desktop && CGO_ENABLED=1 GOARCH=arm64 go build -trimpath -ldflags="-s -w" -o ../dist/orange-time-macos-arm64 .)
-          (cd desktop && CGO_ENABLED=1 GOARCH=amd64 CGO_CFLAGS="-arch x86_64" CGO_LDFLAGS="-arch x86_64" go build -trimpath -ldflags="-s -w" -o ../dist/orange-time-macos-amd64 .)
+          TAG="${{ steps.resolve-tag.outputs.tag }}"
+          (cd desktop && CGO_ENABLED=1 GOARCH=arm64 go build -trimpath -ldflags="-s -w -X orange-time/desktop/internal/updater.Version=$TAG" -o ../dist/orange-time-macos-arm64 .)
+          (cd desktop && CGO_ENABLED=1 GOARCH=amd64 CGO_CFLAGS="-arch x86_64" CGO_LDFLAGS="-arch x86_64" go build -trimpath -ldflags="-s -w -X orange-time/desktop/internal/updater.Version=$TAG" -o ../dist/orange-time-macos-amd64 .)
           tar -czf dist/orange-time-macos-arm64.tar.gz -C dist orange-time-macos-arm64
           tar -czf dist/orange-time-macos-amd64.tar.gz -C dist orange-time-macos-amd64
-          bash scripts/build-macos-dmg.sh arm64 "${{ steps.resolve-tag.outputs.tag }}"
-          bash scripts/build-macos-dmg.sh amd64 "${{ steps.resolve-tag.outputs.tag }}"
+          bash scripts/build-macos-dmg.sh arm64 "$TAG"
+          bash scripts/build-macos-dmg.sh amd64 "$TAG"
 
       - name: Upload macOS artifacts
         uses: actions/upload-artifact@v4
