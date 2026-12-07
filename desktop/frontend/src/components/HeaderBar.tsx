@@ -48,15 +48,6 @@ export function HeaderBar({
           title={connected ? '在线' : '离线'}
         />
         <span className="text-[11px] text-ink-secondary font-mono">{shortDate}</span>
-        {pendingSyncCount > 0 && (
-          <button
-            onClick={onForceSync}
-            className="wails-nodrag inline-flex items-center gap-0.5 text-[11px] text-brand-text hover:opacity-80 font-mono"
-            title="同步离线记录"
-          >
-            <RefreshCw className="w-3 h-3" /> {pendingSyncCount}
-          </button>
-        )}
       </div>
 
       <div className="wails-nodrag flex items-center gap-1">
