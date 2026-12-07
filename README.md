@@ -11,13 +11,15 @@
 - `shared/go/`：双端共享 Go 领域模型、事件三态判定规则与 WebSocket 通信协议
 - `server/`：Ubuntu 家庭服务器（纯 Go + SQLite WAL + 内嵌 React/Tailwind Web 每日统计看板 + Docker Compose）
 - `desktop/`：Wails v3 桌面客户端（Go 内核 + Win11/macOS 底层探针 + React/TypeScript/TailwindCSS 悬浮挂件）
-- `docs/`：定稿架构基线与 iPhone 截屏分享快捷指令指南
+- `docs/`：定稿架构基线、服务端 Docker 部署指南与 iPhone 截屏分享快捷指令指南
 
 ---
 
 ## 快速部署与运行
 
 ### 1. Linux 家庭服务器（Docker 部署，兼容 Ubuntu / Debian 等）
+
+完整部署步骤（含私有仓库 SSH Deploy Key 拉取、从源码 Compose 构建及日常运维命令）请参阅：[docs/server-docker-deploy.md](docs/server-docker-deploy.md)。
 
 #### 方式 A：直接拉取预构建镜像运行（推荐）
 
