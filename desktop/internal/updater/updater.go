@@ -174,9 +174,9 @@ func selectAsset(assets []githubAsset, goos, goarch string) (string, string) {
 	var preferred string
 	switch goos {
 	case "windows":
-		preferred = fmt.Sprintf("Orange-Time-Setup-windows-%s.exe", goarch)
+		preferred = fmt.Sprintf("Orange-Time-AllInOne-Setup-windows-%s.exe", goarch)
 	case "darwin":
-		preferred = fmt.Sprintf("Orange-Time-macos-%s.dmg", goarch)
+		preferred = fmt.Sprintf("Orange-Time-AllInOne-macos-%s.dmg", goarch)
 	}
 
 	if preferred != "" {

@@ -116,7 +116,7 @@ jobs:
           New-Item -ItemType Directory -Force -Path dist | Out-Null
           Push-Location desktop
           go build -trimpath -ldflags="-s -w -H windowsgui -X orange-time/desktop/internal/updater.Version=${{ github.ref_name }}" -o ../dist/orange-time.exe .
-          Compress-Archive -Path ../dist/orange-time.exe -DestinationPath ../dist/orange-time-windows-amd64.zip -Force
+          Compress-Archive -Path ../dist/orange-time.exe -DestinationPath ../dist/orange-time-client-only-windows-amd64.zip -Force
           Pop-Location
           ./scripts/build-windows-nsis.ps1 -Version "${{ github.ref_name }}"
 
@@ -127,7 +127,7 @@ jobs:
           compression-level: 0
           path: |
             dist/*.zip
-            dist/Orange-Time-Setup-windows-amd64.exe
+            dist/Orange-Time-AllInOne-Setup-windows-amd64.exe
 
   publish-release:
     name: Publish GitHub Release

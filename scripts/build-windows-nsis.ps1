@@ -11,7 +11,7 @@ $DistDir = Join-Path $Root "dist"
 $StageDir = Join-Path $DistDir "_nsis_stage"
 $NsiScript = Join-Path $Root "build\windows\nsis\orange-time.nsi"
 $AppIcon = Join-Path $Root "desktop\assets\appicon.ico"
-$OutExe = Join-Path $DistDir "Orange-Time-Setup-windows-amd64.exe"
+$OutExe = Join-Path $DistDir "Orange-Time-AllInOne-Setup-windows-amd64.exe"
 
 New-Item -ItemType Directory -Force -Path $DistDir, $StageDir | Out-Null
 

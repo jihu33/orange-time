@@ -18,7 +18,7 @@ Unicode True
   !define APP_ICON "..\..\..\desktop\assets\appicon.ico"
 !endif
 !ifndef OUT_FILE
-  !define OUT_FILE "..\..\..\dist\Orange-Time-Setup-windows-amd64.exe"
+  !define OUT_FILE "..\..\..\dist\Orange-Time-AllInOne-Setup-windows-amd64.exe"
 !endif
 
 !define APP_NAME "Orange-Time"

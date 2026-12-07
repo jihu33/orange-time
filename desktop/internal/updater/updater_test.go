@@ -91,8 +91,8 @@ func TestCheckForUpdateMatchesPlatformAsset(t *testing.T) {
 			"body": "修复若干问题并优化体验",
 			"html_url": "https://github.com/jihu33/orange-time/releases/tag/v1.3.0",
 			"assets": [
-				{"name": "Orange-Time-Setup-windows-amd64.exe", "browser_download_url": "https://example.com/win.exe"},
-				{"name": "Orange-Time-macos-arm64.dmg", "browser_download_url": "https://example.com/mac-arm64.dmg"}
+				{"name": "Orange-Time-AllInOne-Setup-windows-amd64.exe", "browser_download_url": "https://example.com/win.exe"},
+				{"name": "Orange-Time-AllInOne-macos-arm64.dmg", "browser_download_url": "https://example.com/mac-arm64.dmg"}
 			]
 		}`
 		return &http.Response{

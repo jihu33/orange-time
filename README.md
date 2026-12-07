@@ -61,13 +61,13 @@ Download the installer for your OS from the [GitHub Releases](https://github.com
 
 ### Windows 10 / 11
 
-1. Download **`Orange-Time-Setup-windows-amd64.exe`**.
+1. Download **`Orange-Time-AllInOne-Setup-windows-amd64.exe`** *(or `orange-time-client-only-windows-amd64.zip` if connecting to a self-hosted server)*.
 2. Run the installer: choose your installation folder and whether to **launch on startup** (also checks and bootstraps WebView2 Runtime if missing).
 3. Both `orange-time.exe` (desktop widget) and `orange-time-server.exe` (silent local server) are installed and pre-configured to connect via `http://127.0.0.1:9003` with a `00:00` daily cutoff.
 
 ### macOS (Apple Silicon & Intel)
 
-1. Download **`Orange-Time-macos-arm64.dmg`** (Apple Silicon) or **`Orange-Time-macos-amd64.dmg`** (Intel).
+1. Download **`Orange-Time-AllInOne-macos-arm64.dmg`** (Apple Silicon) or **`Orange-Time-AllInOne-macos-amd64.dmg`** (Intel).
 2. Drag **`Orange-Time.app`** into **`Applications`** (the local server is bundled inside the app).
 3. Open **Orange-Time** and complete the one-step first-launch setup (toggle launch on startup and optional LAN access).
 
@@ -141,12 +141,12 @@ go test -v ./shared/go/... ./server/... ./desktop/...
 ### Build Installers
 
 ```powershell
-# Windows NSIS installer -> dist/Orange-Time-Setup-windows-amd64.exe
+# Windows NSIS installer -> dist/Orange-Time-AllInOne-Setup-windows-amd64.exe
 ./scripts/build-windows-nsis.ps1
 ```
 
 ```bash
-# macOS DMG -> dist/Orange-Time-macos-<arch>.dmg
+# macOS DMG -> dist/Orange-Time-AllInOne-macos-<arch>.dmg
 bash scripts/build-macos-dmg.sh arm64   # or amd64
 ```
 

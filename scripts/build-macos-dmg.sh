@@ -71,7 +71,7 @@ PLIST
 echo "==> 4/4 Creating standard drag-to-Applications DMG..."
 ln -s /Applications "$STAGE_DIR/Applications"
 
-DMG_OUT="$DIST_DIR/Orange-Time-macos-$ARCH.dmg"
+DMG_OUT="$DIST_DIR/Orange-Time-AllInOne-macos-$ARCH.dmg"
 rm -f "$DMG_OUT"
 hdiutil create -volname "Orange-Time" -srcfolder "$STAGE_DIR" -ov -format UDZO "$DMG_OUT"
 

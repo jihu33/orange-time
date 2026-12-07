@@ -61,13 +61,13 @@ Orange-Time 将日常自律抽象为清晰可核验的 **1:1 学习-游戏对冲
 
 ### Windows 10 / 11
 
-1. 下载 **`Orange-Time-Setup-windows-amd64.exe`**。
+1. 下载 **`Orange-Time-AllInOne-Setup-windows-amd64.exe`**（如仅需连接自建服务端，也可下载便携版 `orange-time-client-only-windows-amd64.zip`）。
 2. 运行安装向导，选择安装目录与是否**开机自动启动**（自动检测缺失的 WebView2 Runtime 并引导安装）。
 3. 安装程序会同时部署 `orange-time.exe`（桌面端）与 `orange-time-server.exe`（无黑框本地服务端），并自动生成默认互通配置（`http://127.0.0.1:9003`，默认 `00:00` 切日）。
 
 ### macOS（Apple Silicon & Intel）
 
-1. 下载 **`Orange-Time-macos-arm64.dmg`**（Apple Silicon）或 **`Orange-Time-macos-amd64.dmg`**（Intel）。
+1. 下载 **`Orange-Time-AllInOne-macos-arm64.dmg`**（Apple Silicon）或 **`Orange-Time-AllInOne-macos-amd64.dmg`**（Intel）。
 2. 将 **`Orange-Time.app`** 拖入 **`Applications`** 文件夹（本地服务端已内置在应用包中）。
 3. 首次打开 **Orange-Time**，在引导页确认开机启动与局域网访问开关即可开始使用。
 
@@ -141,12 +141,12 @@ go test -v ./shared/go/... ./server/... ./desktop/...
 ### 打包安装包
 
 ```powershell
-# 构建 Windows NSIS 安装包 -> dist/Orange-Time-Setup-windows-amd64.exe
+# 构建 Windows NSIS 安装包 -> dist/Orange-Time-AllInOne-Setup-windows-amd64.exe
 ./scripts/build-windows-nsis.ps1
 ```
 
 ```bash
-# 构建 macOS 标准 DMG -> dist/Orange-Time-macos-<arch>.dmg
+# 构建 macOS 标准 DMG -> dist/Orange-Time-AllInOne-macos-<arch>.dmg
 bash scripts/build-macos-dmg.sh arm64   # 或 amd64
 ```
 
