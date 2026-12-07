@@ -19,7 +19,9 @@ export interface UpdateProgress {
 const SERVICE_PREFIX = 'orange-time/desktop/internal/appservice.TimerService.'
 
 function isWailsEnv(): boolean {
-  return typeof window !== 'undefined' && Boolean((window as unknown as Record<string, unknown>)._wails)
+  if (typeof window === 'undefined') return false
+  if (new URLSearchParams(window.location.search).get('preview') === '1') return false
+  return Boolean((window as unknown as Record<string, unknown>)._wails)
 }
 
 export const bridge = {
